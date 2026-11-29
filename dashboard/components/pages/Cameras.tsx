@@ -5,7 +5,7 @@ import Link from "next/link";
 import { num } from "@/lib/format";
 import { useLive } from "@/lib/live";
 import { APPROACHES } from "@/lib/types";
-import Camera from "../Camera";
+import CameraFeeds from "../three/CameraFeeds";
 import { Badge, Banner, Card, Empty, Kpi, PageHeader } from "../ui";
 import { JunctionUnavailable, SignalPicker, useSelectedSignal } from "./common";
 
@@ -80,13 +80,7 @@ export default function Cameras() {
             </div>
           </Card>
 
-          <Card title="Annotated feeds" icon={Video} sub="Detector boxes, track IDs and the emergency classifier's votes are drawn by the backend.">
-            <div className="camgrid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 420px), 1fr))" }}>
-              {APPROACHES.map((a) => (
-                <Camera key={a} signal={signal} approach={a} linkUp={link === "live"} />
-              ))}
-            </div>
-          </Card>
+          <CameraFeeds signal={signal} linkUp={link === "live"} title="Annotated feeds" icon={Video} minWidth={420} />
         </>
       )}
       {!geometry && (

@@ -28,7 +28,7 @@ function Stream({ src, alt, offline }: { src: string; alt: string; offline: stri
 }
 
 export default function Carla() {
-  const { cameras, bridgeUp, stats, detectorUp } = useCarla();
+  const { cameras, bridgeUp, rendering, stats, detectorUp } = useCarla();
   const status = useLive((s) => s.sumo.status);
   const frame = useLive((s) => s.sumo.frame);
   const run = status?.run;
@@ -80,6 +80,15 @@ export default function Carla() {
         <Banner tone="warn" title="This run waits for the CARLA bridge">
           SUMO advances only when the bridge has joined as the second TraCI client. Start it in WSL:{" "}
           <code>~/carla-venv/bin/python cosim/bridge.py --network {run?.network}</code>
+        </Banner>
+      )}
+
+      {bridgeUp && rendering === false && (
+        <Banner tone="crit" title="CARLA has stopped rendering">
+          The bridge is still up, but the CARLA server sends no pictures: its window was closed or it crashed. Start CARLA
+          again (<code>C:\CARLA_0.9.16\CarlaUE4.exe -quality-level=Low</code>), then restart the bridge in WSL (
+          <code>~/carla-venv/bin/python cosim/bridge.py --network cross_signal</code>) and start a run with &ldquo;Mirror in
+          CARLA 3D&rdquo;. A bridge that sees CARLA go away now exits by itself at the end of the run.
         </Banner>
       )}
 

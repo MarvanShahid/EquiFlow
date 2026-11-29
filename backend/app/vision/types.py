@@ -27,6 +27,11 @@ class FrameResult:
     # every tracked box this frame: {"id", "cls" (detector class name), "p" (ambulance probability),
     # "state" ("ambulance" | "votes" | "vehicle"), "box": (x1, y1, x2, y2)}; used by cosim/detect.py's evaluation
     tracks: list[dict] | None = None
+    # where each vehicle is along the approach, for the dashboard's 3D view (simulated sources only; None when the
+    # source has no ground positions): {"id", "s" (0 = far end of the view, 1 = stop line), "lane" (0/1),
+    # "v" (s per second), "type" ("car" | "ambulance"), "confirmed", "color" ("#rrggbb", as drawn in the feed),
+    # "exiting" (true once it has left the view through the junction: s > 1.1, straight on; not counted)}
+    positions: list[dict] | None = None
 
 
 OnResult = Callable[[str, FrameResult, float], None]  # (approach, result, fps)

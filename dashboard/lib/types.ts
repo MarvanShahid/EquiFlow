@@ -38,7 +38,22 @@ export interface Signal {
   sources: Record<Approach, SourceInfo>;
   queues?: Record<Approach, number | null>;
   lanes?: Record<Approach, Record<string, LaneQueue> | null>;
+  /** simulated sources only: where each vehicle is along the approach (s 0 = far end of the view, 1 = stop line) */
+  positions?: Record<Approach, VehPos[] | null>;
   output?: SignalOutput;
+}
+
+export interface VehPos {
+  id: number;
+  s: number;
+  lane: number;
+  /** s per second */
+  v: number;
+  type: "car" | "ambulance";
+  confirmed: boolean;
+  color: string;
+  /** past the camera's view: driving on through the junction and up the far arm (not in the counts) */
+  exiting?: boolean;
 }
 
 /** Calibrated lane-level queue (backend/app/vision/lanes.py). queue_m is null without a ground calibration. */

@@ -704,3 +704,28 @@ code {
   .kv dt { border-bottom: 0; padding-bottom: 0; }
   .kv dd { text-align: left; padding-top: 2px; }
 }
+
+/* ---------- 3D views (components/three) ---------- */
+.three-host { position: relative; overflow: hidden; background: #1a2129; touch-action: none; }
+.three-host canvas { display: block; }
+.three-host.netcanvas { cursor: grab; }
+.three-host.netcanvas:active { cursor: grabbing; }
+.three-labels { position: absolute; inset: 0; }
+.three-label {
+  font: 600 11.5px/1.2 var(--font-sans), system-ui, sans-serif; color: #e6ecf5; white-space: nowrap;
+  background: rgba(11, 15, 20, 0.82); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 6px;
+  padding: 3px 7px; pointer-events: none; transform: translateY(-4px);
+}
+.three-label.is-sel { background: #f0c419; color: #11161a; border-color: #f0c419; }
+.three-label.is-emg { border-color: #c084fc; color: #e9d5ff; box-shadow: 0 0 0 1px #c084fc; }
+.three-label.is-warn { border-color: #f0c419; }
+.three-label.is-go { border-color: rgba(34, 211, 107, 0.7); }
+.three-loading { display: grid; place-items: center; align-content: center; gap: 8px; color: #9aa8bf; font-size: 12.5px; text-align: center; padding: 12px; min-height: 240px; }
+.three-loading a { color: inherit; text-decoration: underline; }
+.three-hint { margin: 0; padding: 6px 10px; font-size: 11.5px; color: var(--text-muted); border-top: 1px solid var(--border); background: var(--surface-2); }
+.three-frame { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.three-plan { height: min(56vh, 500px); min-height: 320px; }
+.three-note { margin: 0; padding: 7px 10px; font-size: 11.5px; color: var(--text-muted); border-top: 1px solid var(--border); background: var(--surface-2); }
+.cam .three-cam { width: 100%; aspect-ratio: 16 / 9; }
+.carla-stream { object-fit: contain; background: #070b13; }
+.viewswitch button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; font-size: 12px; }

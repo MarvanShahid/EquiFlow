@@ -21,7 +21,9 @@ HTTP (port 8814; WSL forwards it to Windows, use 127.0.0.1 there):
                                      were newer than <frame> but have already left the buffer)
   GET /stream/<name>.mjpg            raw MJPEG, for a quick look in a browser
   GET /stream/overview.mjpg          the whole junction from above the south arm (dashboard 3D view)
-  GET /overview.jpg                  its latest frame"""
+  GET /overview.jpg                  its latest frame
+  GET /status                        {"overview_age_s": seconds since CARLA last rendered (it keeps rendering
+                                     between runs, so a large age means the CARLA server stopped), "cameras": n}"""
 from __future__ import annotations
 
 import io
@@ -186,11 +188,13 @@ class ApproachCameras:
         self.overview = self.world.spawn_actor(bp, t)
         self._overview_lock = threading.Lock()
         self._overview: tuple[int, np.ndarray] | None = None
+        self._overview_at = 0.0   # wall clock of the last overview frame: stops when the CARLA server is gone
 
         def on_image(img: carla.Image) -> None:
             a = np.frombuffer(img.raw_data, dtype=np.uint8).reshape(img.height, img.width, 4)[:, :, 2::-1].copy()
             with self._overview_lock:
                 self._overview = (img.frame, a)
+                self._overview_at = time.monotonic()
 
         self.overview.listen(on_image)
 
@@ -296,6 +300,10 @@ class ApproachCameras:
                     return self._send(200, jpg, "image/jpeg", {
                         "X-Frame": str(frame), "X-Sim-Time": f"{sim_time:.2f}", "X-Skipped": str(skipped),
                         "X-Truth": json.dumps(truth, separators=(",", ":")) if truth is not None else "null"})
+                if p == ["status"]:
+                    age = time.monotonic() - cams._overview_at if cams._overview_at else None
+                    body = {"overview_age_s": round(age, 1) if age is not None else None, "cameras": len(cams.cams)}
+                    return self._send(200, json.dumps(body).encode(), "application/json")
                 if p == ["overview.jpg"]:
                     o = cams.overview_jpeg()
                     return self._send(200, o[1], "image/jpeg") if o else self._send(404, b"no frame", "text/plain")

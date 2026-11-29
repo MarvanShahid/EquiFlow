@@ -137,14 +137,28 @@ class Detector:
     def fetch(self, run: CameraRun) -> None:
         """Per camera thread: pulls every frame in order (as ByteTrack needs) and queues it, so the GPU loop never
         waits on the network or on JPEG decoding."""
+        last_new = time.monotonic()
         while True:
             try:
                 r = self.bridge(f"/frame/{run.name}?after={run.last_frame}")
             except OSError as e:
                 if getattr(e, "code", 404) != 404:   # 404 = no new frame yet; anything else is a bridge error
                     log.warning("camera %s: bridge error %s", run.name, e)
+                # CARLA restarted (its frame numbers start again from a small number): nothing will ever be newer
+                # than our last frame, so start over from the bridge's oldest buffered frame
+                if time.monotonic() - last_new > 3.0 and run.last_frame >= 0:
+                    try:
+                        latest = int(self.bridge(f"/frame/{run.name}").headers.get("X-Frame", "-1"))
+                    except OSError:
+                        latest = -1
+                    if 0 <= latest < run.last_frame:
+                        log.info("camera %s: CARLA frame numbers restarted (%d after %d), following the new run",
+                                 run.name, latest, run.last_frame)
+                        run.last_frame = -1
+                    last_new = time.monotonic()
                 time.sleep(0.02)
                 continue
+            last_new = time.monotonic()
             frame_no = int(r.headers.get("X-Frame", "-1"))
             if frame_no <= run.last_frame:
                 continue
@@ -230,7 +244,11 @@ class Detector:
             run.latest = {"frame": frame_no, "sim_time": sim_time, "visible": len(visible),
                           "detections": [{k: d[k] for k in ("id", "cls", "p", "state")} | {"box": list(d["box"])}
                                          for d in dets],
-                          "missed": [t["type"] for j, t in enumerate(visible) if j not in used_t]}
+                          "missed": [t["type"] for j, t in enumerate(visible) if j not in used_t],
+                          # the ground truth this frame was scored against (CARLA instance segmentation), so a
+                          # client can check the scoring without fetching the frame again
+                          "truth": [{"id": t["id"], "type": t["type"], "box": [round(v) for v in t["box"]],
+                                     "occluded": t["occluded"]} for t in truth]}
 
     def jpeg(self, run: CameraRun) -> bytes | None:
         with self.lock:

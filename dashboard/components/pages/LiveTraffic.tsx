@@ -1,6 +1,6 @@
 "use client";
 
-import { Cctv, Network, Siren, TrafficCone } from "lucide-react";
+import { Box, Cctv, Map as MapIcon, Network, Siren, TrafficCone } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { MODE_LABEL, num } from "@/lib/format";
@@ -8,10 +8,10 @@ import { useLive } from "@/lib/live";
 import { VCOLOR, VTYPES } from "@/lib/sumo";
 import { APPROACHES } from "@/lib/types";
 import { smoothRemaining, useTicker } from "@/lib/useEquiflow";
-import Camera from "../Camera";
 import { AmbulanceTable } from "../junction";
 import Plan from "../Plan";
-import NetworkCanvas from "../sumo/NetworkCanvas";
+import CameraFeeds from "../three/CameraFeeds";
+import { Junction3D, NetworkView, ViewSwitch, useNetMode, useViewChoice } from "../three/views";
 import { Badge, Banner, Card, Empty, LampPill, PageHeader, Tabs } from "../ui";
 import { JunctionUnavailable, MoreLink, SignalPicker, useSelectedSignal } from "./common";
 
@@ -39,8 +39,11 @@ export default function LiveTraffic() {
   );
 }
 
+const PLAN_MODES = ["2d", "3d"] as const;
+
 function JunctionView() {
   useTicker(250);
+  const [planMode, setPlanMode] = useViewChoice<(typeof PLAN_MODES)[number]>("eq.view.plan", "3d", PLAN_MODES);
   const snapshot = useLive((s) => s.eq.snapshot);
   const link = useLive((s) => s.eq.link);
   const receivedAt = useLive((s) => s.eq.receivedAt);
@@ -55,6 +58,7 @@ function JunctionView() {
   const kinds = new Set(Object.values(signal.sources).map((s) => s.kind));
   const allSim = kinds.size === 1 && kinds.has("sim");
   const ambs = snapshot.ambulances.filter((a) => a.intersection_id === signal.id);
+  const tracked = APPROACHES.some((a) => signal.positions?.[a]);
 
   return (
     <>
@@ -77,16 +81,42 @@ function JunctionView() {
       )}
 
       <div className="grid g-side-main">
-        <Card title="Junction plan" icon={TrafficCone} sub="Lamps, counts and queues from the live snapshot">
-          <Plan signal={signal} remaining={remaining} />
+        <Card
+          title="Junction plan"
+          icon={TrafficCone}
+          sub={
+            planMode === "3d"
+              ? tracked
+                ? "Lamps and vehicles from the live snapshot: each vehicle at the place and speed its camera source reports"
+                : "Lamps from the live snapshot; cars show each camera's count, queued first (counts, not positions)"
+              : "Lamps, counts and queues from the live snapshot"
+          }
+          actions={
+            <ViewSwitch
+              label="Plan view"
+              value={planMode}
+              onChange={setPlanMode}
+              options={[
+                { value: "2d", label: "2D", icon: MapIcon, title: "Top-down plan" },
+                { value: "3d", label: "3D", icon: Box, title: "3D junction: drag to orbit, scroll to zoom" },
+              ]}
+            />
+          }
+        >
+          {planMode === "3d" ? (
+            <div className="three-frame">
+              <Junction3D signal={signal} className="three-plan" />
+              <p className="three-note">
+                {tracked
+                  ? "Vehicles move at the positions and speeds the backend's simulated cameras report. Drag to orbit, scroll to zoom."
+                  : "Cars are the number each camera counts, lined up from the stop line (queued first). This source reports no vehicle positions."}
+              </p>
+            </div>
+          ) : (
+            <Plan signal={signal} remaining={remaining} />
+          )}
         </Card>
-        <Card title="Approach cameras" icon={Cctv} sub="Annotated feed from the backend; boxes are drawn by the detector and tracker." actions={<MoreLink href="/cameras">Camera health</MoreLink>}>
-          <div className="camgrid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
-            {APPROACHES.map((a) => (
-              <Camera key={a} signal={signal} approach={a} linkUp={link === "live"} />
-            ))}
-          </div>
-        </Card>
+        <CameraFeeds signal={signal} linkUp={link === "live"} title="Approach cameras" icon={Cctv} extra={<MoreLink href="/cameras">Camera health</MoreLink>} />
       </div>
 
       <Card title="Per-approach detection" icon={TrafficCone} flush sub="Vehicles currently tracked in each camera's view, the queue inside its configured zone, and processing rate.">
@@ -146,6 +176,7 @@ function SimulationView() {
   const frame = useLive((s) => s.sumo.frame);
   const status = useLive((s) => s.sumo.status);
   const [picked, setPicked] = useState<string | null>(null);
+  const net = useNetMode(!!status?.run?.carla && ["starting", "running", "paused"].includes(status?.state ?? ""));
   if (!geometry)
     return (
       <Card>
@@ -161,8 +192,8 @@ function SimulationView() {
         Vehicles, positions and signal states below come from SUMO ({status?.run?.title ?? "current run"}), not from a camera.
       </Banner>
       <div className="grid g-main-side">
-        <Card title="Network" icon={Network} sub="Click a junction to see its approaches">
-          <NetworkCanvas geometry={geometry} frame={frame} selected={j?.id ?? null} onSelect={setPicked} cameraRange={120} />
+        <Card title="Network" icon={Network} sub="Click a junction to see its approaches" actions={net.toggle}>
+          <NetworkView mode={net.mode} geometry={geometry} frame={frame} selected={j?.id ?? null} onSelect={setPicked} cameraRange={120} />
           <ul className="legend">
             {VTYPES.map((v) => (
               <li key={v}>
@@ -208,3 +239,4 @@ function SimulationView() {
     </>
   );
 }
+

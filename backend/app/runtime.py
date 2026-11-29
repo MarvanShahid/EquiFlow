@@ -56,6 +56,8 @@ class IntersectionRuntime:
         self.fps = {a: 0.0 for a in APPROACHES}
         self.queues: dict[str, int | None] = {a: None for a in APPROACHES}
         self.lanes: dict[str, dict | None] = {a: None for a in APPROACHES}   # calibrated lane-level queues
+        self.positions: dict[str, list | None] = {a: None for a in APPROACHES}  # vehicle positions (sim sources)
+        self.shown: dict[str, str] = {a: "red" for a in APPROACHES}   # lamps last commanded (read by sim sources)
         self.registry: dict[tuple[str, int], dict] = {}
         self.last_position_ts: dict[tuple[str, int], float] = {}
         self.detections_total = 0
@@ -75,7 +77,8 @@ class IntersectionRuntime:
                                                                        calibration=self.icfg.calibration.get(a)),
                                              v, self.on_frame)
             else:
-                self.sources[a] = SimSource(a, self.cfg.sim, self.on_frame, v.stream_width, v.jpeg_quality)
+                self.sources[a] = SimSource(a, self.cfg.sim, self.on_frame, v.stream_width, v.jpeg_quality,
+                                            lamp=lambda a=a: self.lamp_shown(a))
 
     def start(self) -> None:
         self._running = True
@@ -97,7 +100,13 @@ class IntersectionRuntime:
                 self.controller.tick(now)
                 lamps = self.controller.lamps()
             self.output.apply(lamps, now)          # conflict monitor -> signal driver (app/signals/)
+            self.shown = dict(lamps)
             time.sleep(TICK_S)
+
+    def lamp_shown(self, approach: str) -> str:
+        """What drivers on the approach see: the commanded lamp, or red while the output is latched in fail-safe
+        flash (flashing red means stop)."""
+        return "red" if self.output.flashing else self.shown.get(approach, "red")
 
     def reset_output(self) -> tuple[bool, str]:
         return self.output.reset(time.monotonic())
@@ -107,6 +116,7 @@ class IntersectionRuntime:
         self.fps[approach] = fps
         self.queues[approach] = res.queue
         self.lanes[approach] = res.lanes
+        self.positions[approach] = res.positions
         self._record(approach, res.ambulances, res.new_confirmed, vehicles=res.vehicles)
 
     def ingest(self, approach: str, present: bool, track_id: int | None, confidence: float,
@@ -193,6 +203,7 @@ class IntersectionRuntime:
             detections_total=self.detections_total,
             queues=dict(self.queues),
             lanes=dict(self.lanes),
+            positions=dict(self.positions),
             output=self.output.status(),
             sources={a: s.info() for a, s in self.sources.items()})
         return snap

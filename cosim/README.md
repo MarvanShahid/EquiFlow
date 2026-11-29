@@ -53,9 +53,16 @@ backend (WSL)                         cosim/bridge.py (WSL, Python 3.12)        
    behind the backend's sign-in.
 
 The bridge builds the 3D junction once and then follows one CARLA run after another: when a run is stopped or
-restarted from the dashboard it switches CARLA back to asynchronous mode (the window and the 3D view keep rendering),
-removes the run's vehicles, and rejoins the next CARLA run on the same network by itself (`--once` exits instead).
-A run on another network needs a bridge restarted with that `--network`. Ctrl+C or SIGTERM: CARLA is handed back in
+restarted from the dashboard it removes the run's vehicles and keeps ticking CARLA at 10 frames per second (the window
+and the 3D view keep moving; CARLA is not left rendering flat out in asynchronous mode on a GPU it shares with the
+detector), and rejoins the next CARLA run on the same network by itself (`--once` exits instead).
+A run on another network needs a bridge restarted with that `--network`.
+
+If CARLA itself goes away (window closed, crash), the bridge exits at the end of the run with "the CARLA server is
+not responding" instead of waiting with a camera server that has no pictures, and the 3D View page says CARLA has
+stopped rendering (the bridge's `GET /status` reports how old CARLA's last overview frame is). Start CARLA, then the
+bridge. The bridge waits until a freshly started CARLA has finished loading before it replaces the world (doing it
+earlier can hang the server), and `detect.py` follows a restarted CARLA by itself. Ctrl+C or SIGTERM: CARLA is handed back in
 asynchronous mode, and SUMO carries on as a normal run.
 
 ## Verified (cross_signal, heavy traffic, EquiFlow MARL, 3.5 simulated minutes)

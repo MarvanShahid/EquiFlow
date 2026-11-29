@@ -9,7 +9,7 @@ import { VCOLOR, VTYPES, sumoApi, useSumo, type Base, type Controller, type Netw
 import { useSession } from "../session";
 import CameraView from "../sumo/CameraView";
 import JunctionPanel from "../sumo/JunctionPanel";
-import NetworkCanvas from "../sumo/NetworkCanvas";
+import { NetworkView, useNetMode } from "../three/views";
 import { Badge, Banner, Card, Empty, Kpi, PageHeader, ReadOnlyNote, Segmented, useCommand, useConfirm } from "../ui";
 import { ActivityFeed } from "./common";
 
@@ -61,6 +61,8 @@ export default function Simulation() {
   const run = status?.run ?? null;
   const tls = geometry?.tls ?? [];
   const selected = tls.find((t) => t.id === picked) ?? tls[0];
+  const carlaLive = !!run?.carla && ["starting", "running", "paused"].includes(status?.state ?? "");
+  const net = useNetMode(carlaLive);
   const snap = frame?.junctions.find((j) => j.id === selected?.id);
   const vehicles = useMemo(() => new Map<string, Veh>((frame?.vehicles ?? []).map((v) => [v[0], v])), [frame]);
   const equiflow = run?.controller === "equiflow";
@@ -250,8 +252,19 @@ export default function Simulation() {
       ) : (
         <>
           <div className="grid g-main-side">
-            <Card title="Network map" icon={Network} sub="Scroll to zoom, drag to pan, double-click to reset. Click a junction to inspect it.">
-              <NetworkCanvas geometry={geometry} frame={frame} selected={selected?.id ?? null} onSelect={setPicked} cameraRange={CAMERA_RANGE} />
+            <Card
+              title="Network map"
+              icon={Network}
+              sub={
+                net.mode === "2d"
+                  ? "Scroll to zoom, drag to pan, double-click to reset. Click a junction to inspect it."
+                  : net.mode === "3d"
+                    ? "SUMO's geometry, vehicles and signal states in 3D. Click a junction to inspect it."
+                    : "CARLA's render of this run: the same vehicles and signals, in lock-step with SUMO."
+              }
+              actions={net.toggle}
+            >
+              <NetworkView mode={net.mode} geometry={geometry} frame={frame} selected={selected?.id ?? null} onSelect={setPicked} cameraRange={CAMERA_RANGE} />
               <ul className="legend" aria-label="Legend">
                 {VTYPES.map((v) => (
                   <li key={v}>

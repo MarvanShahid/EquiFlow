@@ -151,6 +151,9 @@ def lerp_transform(a: carla.Transform, b: carla.Transform, f: float) -> carla.Tr
 
 
 # --------------------------------------------------------------------------- bridge
+IDLE_FPS = 10.0      # world ticks per second between runs
+
+
 class Bridge:
     def __init__(self, args):
         self.args = args
@@ -166,6 +169,8 @@ class Bridge:
         self.original_settings = None
         self._z: dict[tuple[int, int], float] = {}
         self.cameras: ApproachCameras | None = None
+        self.carla_gone = False
+        self.idle_ticking = False     # set once the world is in synchronous mode (after the first run joined)
         self.sim_time = 0.0
 
     # ---- CARLA
@@ -175,6 +180,24 @@ class Bridge:
         self.client = carla.Client(a.carla_host, a.carla_port)
         self.client.set_timeout(120.0)
         log.info("CARLA server %s, client %s", self.client.get_server_version(), self.client.get_client_version())
+        # CARLA opens its port before it has finished loading its start-up map; replacing the world that early can
+        # hang the server. Wait until it serves its world and has rendered a few frames on its own.
+        self.client.set_timeout(10.0)
+        for attempt in range(30):
+            try:
+                w = self.client.get_world()
+                if not w.get_settings().synchronous_mode:
+                    f0 = w.get_snapshot().frame
+                    time.sleep(2.0)
+                    if w.get_snapshot().frame > f0:
+                        break
+                else:
+                    break      # left in synchronous mode by an earlier client: it is up, just waiting for ticks
+            except RuntimeError:
+                pass
+            log.info("waiting for the CARLA server to finish starting (%d)", attempt + 1)
+            time.sleep(3.0)
+        self.client.set_timeout(120.0)
         xodr = make_xodr(a.network).read_text(encoding="utf-8")
         if not a.no_scene:
             xodr = add_sidewalks(xodr)      # sidewalks exist only in 3D; SUMO is not changed
@@ -302,12 +325,28 @@ class Bridge:
         log.info("waiting for SUMO on %s:%d (start a simulation with carla=true)", a.sumo_host, a.sumo_port)
         self._runs = getattr(self, "_runs", 0) + 1
         label = f"carla-{self._runs}"        # a fresh TraCI label per run: an old one may still be registered
+        next_try = 0.0
         while True:
-            try:
-                traci.init(port=a.sumo_port, host=a.sumo_host, numRetries=0, label=label)
-                break
-            except Exception:  # noqa: BLE001 - SUMO not started yet
-                time.sleep(1.0)
+            if time.monotonic() >= next_try:
+                try:
+                    traci.init(port=a.sumo_port, host=a.sumo_host, numRetries=0, label=label)
+                    break
+                except Exception:  # noqa: BLE001 - SUMO not started yet
+                    next_try = time.monotonic() + 1.0
+            if self.idle_ticking:
+                # between runs CARLA stays in synchronous mode and we tick it at IDLE_FPS: the window and the
+                # dashboard's overview keep moving, and CARLA does not render flat out (asynchronous mode) on a GPU
+                # shared with the detector
+                try:
+                    self.world.tick()
+                except RuntimeError:
+                    self.carla_gone = True
+                    log.error("the CARLA server is not responding (closed or crashed): start CARLA again, then "
+                              "the bridge")
+                    raise SystemExit(1) from None
+                time.sleep(1.0 / IDLE_FPS)
+            else:
+                time.sleep(0.2)
         self.conn = traci.getConnection(label)
         self.conn.setOrder(2)
         self.step = self.conn.simulation.getDeltaT()
@@ -407,7 +446,15 @@ class Bridge:
                     log.error("the new run uses another network (signals %s, the 3D map has %s); restart the bridge "
                               "with that run's --network", sorted(tls), sorted(self.tls))
                     break
-                self.setup_sync(self.step)
+                try:
+                    self.client.set_timeout(10.0)
+                    self.setup_sync(self.step)
+                    self.client.set_timeout(120.0)
+                except RuntimeError:
+                    self.carla_gone = True
+                    log.error("the CARLA server is not responding (closed or crashed): start CARLA again, then "
+                              "the bridge")
+                    raise SystemExit(1) from None
             if self.cameras is not None:
                 self.cameras.set_tick(self.step / self.args.substeps)
             self.session()
@@ -417,15 +464,8 @@ class Bridge:
             log.info("waiting for the next run with carla=true (Ctrl+C to stop the bridge)")
 
     def end_session(self) -> None:
-        """Between runs: CARLA back to asynchronous mode (its window and the 3D view keep rendering), the run's
-        vehicles removed, the TraCI connection closed."""
-        try:
-            s = self.world.get_settings()
-            s.synchronous_mode = False
-            s.fixed_delta_seconds = self.original_settings.fixed_delta_seconds
-            self.world.apply_settings(s)
-        except Exception as e:  # noqa: BLE001
-            log.warning("could not switch CARLA back to asynchronous mode: %s", e)
+        """Between runs: the run's vehicles removed and the TraCI connection closed. CARLA stays in synchronous mode;
+        connect_sumo() ticks it while it waits for the next run (close() hands it back in asynchronous mode)."""
         if self.actors:
             try:
                 self.client.apply_batch_sync([carla.command.DestroyActor(a.id) for a in self.actors.values()])
@@ -441,6 +481,17 @@ class Bridge:
             self.conn.close()
         except Exception:  # noqa: BLE001 - SUMO is usually gone already
             pass
+        # a run often ends because CARLA itself went away (window closed, crash): then waiting for the next run
+        # would leave the camera server up with no pictures, so stop with a clear message instead
+        try:
+            self.client.set_timeout(10.0)
+            self.client.get_server_version()
+            self.client.set_timeout(120.0)
+            self.idle_ticking = True
+        except RuntimeError:
+            log.error("the CARLA server is not responding (closed or crashed): start CARLA again, then the bridge")
+            self.carla_gone = True
+            raise SystemExit(1) from None
 
     def session(self) -> None:
         """Mirrors one SUMO run until it ends."""
@@ -511,6 +562,15 @@ class Bridge:
     def close(self) -> None:
         """Hand CARLA back as we found it: asynchronous mode first (else the server waits for our ticks forever),
         then remove the mirrored vehicles, then leave SUMO (which carries on as a normal run)."""
+        if self.carla_gone:          # nothing to hand back; only stop serving the cameras
+            if self.cameras is not None:
+                self.cameras.server.shutdown()
+            return
+        self.idle_ticking = False
+        try:
+            self.client.set_timeout(10.0)
+        except Exception:  # noqa: BLE001
+            pass
         if self.cameras is not None:
             self.cameras.close()
         if self.original_settings is not None:

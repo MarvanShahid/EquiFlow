@@ -55,15 +55,21 @@ export interface DetectStats {
 }
 
 async function getJson<T>(url: string): Promise<T> {
-  const r = await fetch(url, { cache: "no-store" });
+  const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(4000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return (await r.json()) as T;
 }
 
-/** Polls the bridge's camera list and the detector's statistics while the page that uses it is open. */
-export function useCarla(intervalMs = 2000) {
+/** CARLA keeps rendering the overview camera between runs, so an overview older than this means the CARLA server
+ *  stopped (window closed or crashed) while the bridge's web server is still up. */
+const STALE_S = 6;
+
+/** Polls the bridge (camera list and whether CARLA is still rendering) and, unless `detector` is false, the
+ *  detector's statistics, while the component that uses it is mounted. */
+export function useCarla(intervalMs = 2000, { detector = true }: { detector?: boolean } = {}) {
   const [cameras, setCameras] = useState<CarlaCamera[] | null>(null);
   const [bridgeUp, setBridgeUp] = useState<boolean | null>(null);
+  const [rendering, setRendering] = useState<boolean | null>(null);
   const [stats, setStats] = useState<DetectStats | null>(null);
   const [detectorUp, setDetectorUp] = useState<boolean | null>(null);
 
@@ -74,10 +80,14 @@ export function useCarla(intervalMs = 2000) {
       if (document.visibilityState !== "hidden") {
         await getJson<CarlaCamera[]>(`${CARLA_BRIDGE_URL}/cameras`)
           .then((c) => alive && (setCameras(c), setBridgeUp(true)))
-          .catch(() => alive && (setBridgeUp(false), setCameras(null)));
-        await getJson<DetectStats>(`${CARLA_DETECT_URL}/stats`)
-          .then((s) => alive && (setStats(s), setDetectorUp(true)))
-          .catch(() => alive && (setDetectorUp(false), setStats(null)));
+          .catch(() => alive && (setBridgeUp(false), setCameras(null), setRendering(null)));
+        await getJson<{ overview_age_s: number | null }>(`${CARLA_BRIDGE_URL}/status`)
+          .then((st) => alive && setRendering(st.overview_age_s !== null && st.overview_age_s < STALE_S))
+          .catch(() => alive && setRendering(null)); // an older bridge without /status: unknown
+        if (detector)
+          await getJson<DetectStats>(`${CARLA_DETECT_URL}/stats`)
+            .then((s) => alive && (setStats(s), setDetectorUp(true)))
+            .catch(() => alive && (setDetectorUp(false), setStats(null)));
       }
       if (alive) timer = setTimeout(tick, intervalMs);
     };
@@ -86,7 +96,7 @@ export function useCarla(intervalMs = 2000) {
       alive = false;
       clearTimeout(timer);
     };
-  }, [intervalMs]);
+  }, [intervalMs, detector]);
 
-  return { cameras, bridgeUp, stats, detectorUp };
+  return { cameras, bridgeUp, rendering, stats, detectorUp };
 }
