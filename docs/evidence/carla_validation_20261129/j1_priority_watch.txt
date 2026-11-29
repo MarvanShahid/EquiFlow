@@ -1,0 +1,7 @@
+# J1: greens, priority runs and faults over 180 s, 2026-11-29T19:21:53+05:00
+greens measured: 14, shortest 4.68 s
+priority runs ended: 2 | switches: 10
+signal faults during the watch: 0 | flashing now: False
+shortest greens: [('West', 4.68), ('North', 6.58), ('South', 6.6), ('West', 6.68), ('South', 6.72)]
+priority runs ended (from the event log): 2 | durations s: [67.4, 51.4]
+longest current wait s: 38.3

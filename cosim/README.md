@@ -114,8 +114,56 @@ signal gantries are CARLA's (North American / European) models, not Islamabad on
   every frame of every camera, in order. Annotated feeds: `http://localhost:8815/annotated/<name>.mjpg` (class,
   track id, p(ambulance); red = confirmed ambulance; magenta outline = a visible vehicle the pipeline missed).
   Statistics: `http://localhost:8815/stats`.
-* The detections are for viewing and evaluation; the signals stay under the SUMO-side controller and its virtual
-  cameras.
+* By default the detections are for viewing and evaluation; the signals stay under the SUMO-side controller and
+  its virtual cameras. With **vision `carla`** (below) they drive ambulance priority.
+
+## Video to SUMO: priority from the CARLA cameras (vision `carla`)
+
+A run started with `"carla": true, "vision": "carla"` (dashboard: tick **Mirror in CARLA 3D** and **Priority from
+CARLA cameras**) takes the ambulance decision at the junction the CARLA cameras watch from the real vision pipeline
+on the CARLA frames instead of SUMO's virtual cameras:
+
+```
+CARLA camera frame -> detect.py (yolo26s + ByteTrack + classifier + 3-of-8 vote) -> confirmed ambulance on approach A
+  -> POST /api/sumo/detections {approach, track_id, p, sim_time} -> SUMO junction controller (ambulance present on A)
+  -> priority phase with yellow / all-red -> SUMO signal state -> mirrored to the CARLA lights
+```
+
+* `detect.py --drive-signals` sends every frame of a confirmed ambulance track, from its own thread.
+  `--cls-weights` picks the classifier without changing `backend/config.live.yaml`.
+* The backend (`SumoLive.external_detection`, `_carla_present`) uses a confirmation while it is at most
+  `CARLA_STALE_S` = 2 simulated seconds older than SUMO's current step (`sim_time` is the SUMO time of the camera
+  frame, so the lag between frame and decision is measured), then the controller's own clear-hold applies.
+  The first confirmation of a track is logged as `ambulance_detected` with `source: carla_camera` and its lag.
+* Only the ambulance decision moves: vehicle counts for the base controller (adaptive or MARL) still come from the
+  virtual cameras, and the controller, its safety rules and the MARL policy are unchanged.
+* If the detector is not running, the junction gets no ambulance input at all (as with a failed camera); other
+  junctions of the network keep their virtual cameras.
+
+The classifier trained on Pakistani ambulances scores CARLA's ambulance very low (see below), so this path needs a
+classifier that knows CARLA's ambulance: `cosim/collect_crops.py` cuts labelled crops from the CARLA cameras (label
+from SUMO's vehicle type, box from instance segmentation), `cosim/build_carla_split.py` splits them by run (one seed
+for train, one for val, one for test) and adds them to the real dataset, and `Projects/train_cls_v5.py` fine-tunes.
+`Projects/runs/cls_v6_carla/` is that model; the live camera config keeps `cls_v5_img128`.
+
+```bash
+python cosim/detect.py --drive-signals --cls-weights Projects/runs/cls_v6_carla/weights/best.pt      # Windows
+python cosim/e2e_carla_priority.py --name e2e_v6 --seed 21 --speed 0.25 --scenario high --every 60 --minutes 9
+python cosim/e2e_summary.py docs/evidence/carla_e2e_20261129/*.json
+```
+
+Measured (29 Nov 2026, `cross_signal`, heavy traffic, MARL, 0.25x speed, 9 ambulances per run;
+`docs/evidence/carla_e2e_20261129/`):
+
+| Classifier | Direction gate | Confirmed by the CARLA cameras | Given priority | False triggers |
+|---|---|---|---|---|
+| `cls_v5_img128` (live) | - | 0 of 9 | 0 | 1 (the right ambulance, seen before it was within 120 m) |
+| `cls_v6_carla` | no | 7 of 9 | 7 | 8 (all ambulances leaving the junction) |
+| `cls_v6_carla` | yes (seed 21) | 8 of 9 | 8 | 0 |
+| `cls_v6_carla` | yes (seed 22) | 8 of 9 | 8 | 0 |
+
+Camera frame to SUMO decision: 0.5-2.0 s. Real time is out of reach on one laptop GPU: at 0.5x the detector
+(~17 frames/s) fell ~10 s behind four 10 fps cameras and no confirmation was used, so these runs use 0.25x.
 
 Run (after steps 1-4 above), with the simulation slowed so the detector keeps up with every frame
 (load = camera fps x 4 cameras x simulation speed; about 20 frames/s on an RTX 4050 at 1280 px):

@@ -1,0 +1,61 @@
+started asymmetric: starting
+cameras: ['North', 'South', 'West', 'East']
+
+[1] annotated feed vs raw CARLA frame (median absolute pixel difference, 0-255)
+  North: vs its own CARLA frame 0.0% (frame 9381)  |  vs the South camera's frame 31.1%
+  South: vs its own CARLA frame 0.0% (frame 9382)  |  vs the West camera's frame 26.6%
+  West : vs its own CARLA frame 0.0% (frame 9384)  |  vs the East camera's frame 25.6%
+  East : vs its own CARLA frame 0.0% (frame 9386)  |  vs the North camera's frame 23.8%
+
+[2] sampling 200 s, ambulances from ['West', 'South']
+  t+ 10.1 s  ambulance dispatched from West
+  t+ 55.2 s  ambulance dispatched from South
+
+[3] 3216 processed frames checked against CARLA ground truth
+  all          frames 3216  P 0.75  R 0.66  dets/frame 0.4  visible/frame 0.5
+  cam:East     frames  806  P 0.57  R 0.80  dets/frame 0.4  visible/frame 0.3
+  cam:North    frames  807  P 0.81  R 0.78  dets/frame 0.3  visible/frame 0.3
+  cam:South    frames  799  P 0.81  R 0.47  dets/frame 0.4  visible/frame 0.7
+  cam:West     frames  804  P 0.81  R 0.72  dets/frame 0.6  visible/frame 0.7
+  lamp:green   frames 1123  P 0.80  R 0.65  dets/frame 0.5  visible/frame 0.7
+  lamp:red     frames 1806  P 0.79  R 0.68  dets/frame 0.3  visible/frame 0.4
+  lamp:yellow  frames  287  P 0.48  R 0.61  dets/frame 0.7  visible/frame 0.6
+
+  unmatched detections (false positives) by cause:
+    East  no vehicle there                 3
+    East  occluded vehicle                 141
+    East  real vehicle, box IoU 0.1-0.5    3
+    North no vehicle there                 5
+    North occluded vehicle                 44
+    North real vehicle, box IoU 0.1-0.5    2
+    South no vehicle there                 13
+    South occluded vehicle                 26
+    South real vehicle, box IoU 0.1-0.5    19
+    West  no vehicle there                 5
+    West  occluded vehicle                 80
+    West  real vehicle, box IoU 0.1-0.5    10
+    all   no vehicle there                 26
+    all   occluded vehicle                 291
+    all   real vehicle, box IoU 0.1-0.5    34
+  examples with no vehicle there (cam, frame, class, box): [('West', 9482, 'truck', [605, 214, 630, 245]), ('West', 9483, 'truck', [605, 215, 630, 245]), ('West', 9484, 'truck', [604, 215, 630, 246]), ('West', 9485, 'truck', [604, 215, 630, 247]), ('West', 9486, 'truck', [603, 215, 630, 249]), ('South', 9717, 'truck', [9, 452, 269, 717])]
+
+  ByteTrack: 32 SUMO vehicles matched, 31 seen in 3+ sampled frames; 19 kept one track id throughout; 21 id switches over 1058 matches
+  track ids unique within each frame: True
+
+  SUMO samples 1342; North lamp seen: {'green': 574, 'yellow': 126, 'red': 642}; modes seen: {'NORMAL': 796, 'PREEMPT': 546}
+  halting vehicles (SUMO): min 0 max 3
+
+  counts per camera (mean over sampled frames): SUMO approach count | CARLA visible (truth) | pipeline detections
+    North:   0.5 |   0.3 |   0.3
+    South:   1.0 |   0.7 |   0.4
+    West :   0.8 |   0.7 |   0.6
+    East :   0.7 |   0.3 |   0.4
+
+[4] ambulance priority (SUMO side) and the CARLA vision path
+  from West: SUMO camera confirmed at sim 17.5 s | priority for West at 18.5 s | West green at 23.5 s | confirmation to green 6.0 s | ambulance past the stop line at 33.0 s, lamp still green
+     lamps when West went green: {'North': 'red', 'East': 'green', 'South': 'red', 'West': 'green'}  (conflicting approaches red: True)
+  from South: SUMO camera confirmed at sim 40.0 s | priority for South at 40.0 s | South green at 42.0 s | confirmation to green 2.0 s | ambulance past the stop line at 48.5 s, lamp still green
+     lamps when South went green: {'North': 'green', 'East': 'red', 'South': 'green', 'West': 'red'}  (conflicting approaches red: True)
+  CARLA cameras: ambulance visible in 332 sampled frames {'South': 148, 'North': 35, 'West': 149}; detected (box) in 176; classifier p mean 0.11; confirmed by the vote in 0
+
+provenance summary: {'North': '0.0 vs 31.1', 'South': '0.0 vs 26.6', 'West': '0.0 vs 25.6', 'East': '0.0 vs 23.8'}

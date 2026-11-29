@@ -35,11 +35,12 @@ export default function Simulation() {
   const [nets, setNets] = useState<NetworkInfo[]>([]);
   const [netsError, setNetsError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [form, setForm] = useState<{ network: string; scenario: Scenario; choice: string; carla: boolean }>({
+  const [form, setForm] = useState<{ network: string; scenario: Scenario; choice: string; carla: boolean; carlaVision: boolean }>({
     network: "sector_grid",
     scenario: "medium",
     choice: "equiflow",
     carla: false,
+    carlaVision: false,
   });
   const [formTouched, setFormTouched] = useState(false);
   const sumoEvents = useLive((s) => s.sumo.events.length);
@@ -51,7 +52,7 @@ export default function Simulation() {
         setNets(r.networks);
         setNetsError(null);
         if (r.status.run && !formTouched)
-          setForm({ network: r.status.run.network, scenario: r.status.run.scenario, choice: choiceOf(r.status.run.controller, r.status.run.base), carla: !!r.status.run.carla });
+          setForm({ network: r.status.run.network, scenario: r.status.run.scenario, choice: choiceOf(r.status.run.controller, r.status.run.base), carla: !!r.status.run.carla, carlaVision: r.status.run.vision === "carla" });
       })
       .catch((e) => setNetsError(e.message));
     // re-read when the connection comes back
@@ -63,6 +64,8 @@ export default function Simulation() {
   const selected = tls.find((t) => t.id === picked) ?? tls[0];
   const carlaLive = !!run?.carla && ["starting", "running", "paused"].includes(status?.state ?? "");
   const net = useNetMode(carlaLive);
+  // ambulance priority from the CARLA cameras: only for a run mirrored in CARLA with an EquiFlow controller
+  const visionOk = form.carla && CONTROLLERS.find((x) => x.id === form.choice)?.controller === "equiflow";
   const snap = frame?.junctions.find((j) => j.id === selected?.id);
   const vehicles = useMemo(() => new Map<string, Veh>((frame?.vehicles ?? []).map((v) => [v[0], v])), [frame]);
   const equiflow = run?.controller === "equiflow";
@@ -89,8 +92,12 @@ export default function Simulation() {
     }
     await exec(
       "Start simulation",
-      () => sumoApi.start({ network: form.network, scenario: form.scenario, controller: c.controller, base: c.base, speed: run?.speed, carla: form.carla }),
-      form.carla ? "SUMO run started; it waits for the CARLA bridge to join." : "SUMO run started.",
+      () => sumoApi.start({ network: form.network, scenario: form.scenario, controller: c.controller, base: c.base, speed: run?.speed, carla: form.carla, vision: visionOk && form.carlaVision ? "carla" : "virtual" }),
+      form.carla
+        ? visionOk && form.carlaVision
+          ? "SUMO run started; it waits for the CARLA bridge. Ambulance priority comes from the CARLA cameras (run cosim/detect.py --drive-signals)."
+          : "SUMO run started; it waits for the CARLA bridge to join."
+        : "SUMO run started.",
     );
   };
   const stop = async () => {
@@ -174,6 +181,20 @@ export default function Simulation() {
                 disabled={!canOperate}
               />
               Mirror in CARLA 3D
+            </label>
+            <label
+              className="check"
+              htmlFor="carla-vision"
+              title="The camera junction takes its ambulance decision from the real vision pipeline on the CARLA camera frames (cosim/detect.py --drive-signals) instead of SUMO's virtual cameras"
+            >
+              <input
+                id="carla-vision"
+                type="checkbox"
+                checked={visionOk && form.carlaVision}
+                onChange={(e) => update({ carlaVision: e.target.checked })}
+                disabled={!canOperate || !visionOk}
+              />
+              Priority from CARLA cameras
             </label>
             <div className="spacer" />
             <button type="button" className="btn primary" disabled={busy || !status?.available || !canOperate} onClick={start}>

@@ -1,0 +1,773 @@
+{
+  "name": "after_cls_v6_carla",
+  "seed": 21,
+  "scenario": "high",
+  "speed": 0.25,
+  "run_id": 6,
+  "classifier": "cls_v6_carla",
+  "ambulances_sent": [
+    {
+      "approach": "North",
+      "wall": 10.4
+    },
+    {
+      "approach": "East",
+      "wall": 70.4
+    },
+    {
+      "approach": "South",
+      "wall": 130.6
+    },
+    {
+      "approach": "West",
+      "wall": 190.9
+    },
+    {
+      "approach": "North",
+      "wall": 251.0
+    },
+    {
+      "approach": "East",
+      "wall": 311.2
+    },
+    {
+      "approach": "South",
+      "wall": 371.3
+    },
+    {
+      "approach": "West",
+      "wall": 431.4
+    }
+  ],
+  "ambulances_seen": 9,
+  "confirmed_by_carla_cameras": 8,
+  "given_priority_after_carla_confirmation": 8,
+  "false_triggers": [
+    {
+      "approach": "North",
+      "track_id": 106,
+      "sim_time": 80.0,
+      "confidence": 1.0
+    },
+    {
+      "approach": "North",
+      "track_id": 113,
+      "sim_time": 80.5,
+      "confidence": 1.0
+    }
+  ],
+  "per_ambulance": [
+    {
+      "vehicle": "ambulance_0",
+      "approach": "North",
+      "in_view_s": [
+        8.5,
+        14.0
+      ],
+      "carla_confirmed_at": 13.5,
+      "lag_frame_to_decision_s": 0.5,
+      "priority_green_at": 13.5,
+      "confirm_to_green_s": 0.0,
+      "stood_still_s": 0.0,
+      "min_speed_mps": 20.5,
+      "faced_red": false,
+      "lamp_sequence": [
+        "green"
+      ],
+      "passed": true
+    },
+    {
+      "vehicle": "ambulance_live1",
+      "approach": "North",
+      "in_view_s": [
+        13.5,
+        19.5
+      ],
+      "carla_confirmed_at": 13.5,
+      "lag_frame_to_decision_s": 0.5,
+      "priority_green_at": 13.5,
+      "confirm_to_green_s": 0.0,
+      "stood_still_s": 0.0,
+      "min_speed_mps": 10.1,
+      "faced_red": false,
+      "lamp_sequence": [
+        "green"
+      ],
+      "passed": true
+    },
+    {
+      "vehicle": "ambulance_live2",
+      "approach": "East",
+      "in_view_s": [
+        28.5,
+        41.5
+      ],
+      "carla_confirmed_at": 32.5,
+      "lag_frame_to_decision_s": 1.5,
+      "priority_green_at": 32.5,
+      "confirm_to_green_s": 0.0,
+      "stood_still_s": 2.5,
+      "min_speed_mps": 0.0,
+      "faced_red": true,
+      "lamp_sequence": [
+        "red",
+        "green"
+      ],
+      "passed": true
+    },
+    {
+      "vehicle": "ambulance_live3",
+      "approach": "South",
+      "in_view_s": [
+        43.5,
+        53.5
+      ],
+      "carla_confirmed_at": null,
+      "lag_frame_to_decision_s": null,
+      "priority_green_at": null,
+      "confirm_to_green_s": null,
+      "stood_still_s": 2.0,
+      "min_speed_mps": 0.0,
+      "faced_red": true,
+      "lamp_sequence": [
+        "red",
+        "green"
+      ],
+      "passed": true
+    },
+    {
+      "vehicle": "ambulance_live4",
+      "approach": "West",
+      "in_view_s": [
+        58.5,
+        64.5
+      ],
+      "carla_confirmed_at": 64.5,
+      "lag_frame_to_decision_s": 2.0,
+      "priority_green_at": 64.5,
+      "confirm_to_green_s": 0.0,
+      "stood_still_s": 0.0,
+      "min_speed_mps": 13.6,
+      "faced_red": true,
+      "lamp_sequence": [
+        "red",
+        "green"
+      ],
+      "passed": true
+    },
+    {
+      "vehicle": "ambulance_live5",
+      "approach": "North",
+      "in_view_s": [
+        73.5,
+        78.5
+      ],
+      "carla_confirmed_at": 78.0,
+      "lag_frame_to_decision_s": 2.0,
+      "priority_green_at": 78.0,
+      "confirm_to_green_s": 0.0,
+      "stood_still_s": 0.0,
+      "min_speed_mps": 20.6,
+      "faced_red": true,
+      "lamp_sequence": [
+        "red",
+        "green"
+      ],
+      "passed": false
+    },
+    {
+      "vehicle": "ambulance_live6",
+      "approach": "East",
+      "in_view_s": [
+        89.0,
+        95.0
+      ],
+      "carla_confirmed_at": 92.5,
+      "lag_frame_to_decision_s": 1.0,
+      "priority_green_at": 92.5,
+      "confirm_to_green_s": 0.0,
+      "stood_still_s": 0.0,
+      "min_speed_mps": 10.1,
+      "faced_red": true,
+      "lamp_sequence": [
+        "red",
+        "green"
+      ],
+      "passed": true
+    },
+    {
+      "vehicle": "ambulance_live7",
+      "approach": "South",
+      "in_view_s": [
+        104.0,
+        109.0
+      ],
+      "carla_confirmed_at": 109.0,
+      "lag_frame_to_decision_s": 1.0,
+      "priority_green_at": 109.0,
+      "confirm_to_green_s": 0.0,
+      "stood_still_s": 0.0,
+      "min_speed_mps": 20.6,
+      "faced_red": true,
+      "lamp_sequence": [
+        "red",
+        "green"
+      ],
+      "passed": false
+    },
+    {
+      "vehicle": "ambulance_live8",
+      "approach": "West",
+      "in_view_s": [
+        119.5,
+        131.0
+      ],
+      "carla_confirmed_at": 124.5,
+      "lag_frame_to_decision_s": 1.0,
+      "priority_green_at": 124.5,
+      "confirm_to_green_s": 0.0,
+      "stood_still_s": 0.0,
+      "min_speed_mps": 4.4,
+      "faced_red": true,
+      "lamp_sequence": [
+        "red",
+        "green"
+      ],
+      "passed": true
+    }
+  ],
+  "backend_carla_vision": {
+    "detections_received": 374,
+    "ambulances_announced": 15,
+    "steps_with_priority_input": 82,
+    "lag_s": [
+      0.5,
+      1.0,
+      0.5,
+      1.0,
+      1.5,
+      1.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "detector_signals": {
+    "enabled": true,
+    "sent": 374,
+    "failed": 0,
+    "last_error": null,
+    "suppressed_outbound": 137
+  },
+  "detector_overall": {
+    "frames": 5896,
+    "true_positives": 2768,
+    "false_positives": 254,
+    "missed": 1379,
+    "precision": 0.916,
+    "recall": 0.667,
+    "mean_iou": 0.823,
+    "class_accuracy": 0.886,
+    "ambulance_frames": 508,
+    "ambulance_confirmed_frames": 460,
+    "false_ambulance_frames": 0,
+    "ambulance_mean_p": 0.999,
+    "recall_small": 0.639,
+    "recall_medium": 0.741,
+    "recall_large": 0.6,
+    "ms_per_frame": 82.54,
+    "frames_skipped": 182
+  },
+  "events": [
+    {
+      "type": "ambulance_dispatched",
+      "approach": "North",
+      "sim_time": 5.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "North",
+      "sim_time": 13.5,
+      "source": "carla_camera",
+      "track_id": 26,
+      "confidence": 1.0,
+      "lag_s": 0.5,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_started",
+      "approach": "North + South",
+      "sim_time": 13.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_green",
+      "approach": "North + South",
+      "sim_time": 13.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": 0.0,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "North",
+      "sim_time": 14.5,
+      "source": "carla_camera",
+      "track_id": 30,
+      "confidence": 1.0,
+      "lag_s": 1.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "North",
+      "sim_time": 17.0,
+      "source": "carla_camera",
+      "track_id": 39,
+      "confidence": 1.0,
+      "lag_s": 0.5,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "North",
+      "sim_time": 18.5,
+      "source": "carla_camera",
+      "track_id": 47,
+      "confidence": 1.0,
+      "lag_s": 1.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_dispatched",
+      "approach": "East",
+      "sim_time": 20.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_ended",
+      "approach": "North + South",
+      "sim_time": 26.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": 13.0
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "East",
+      "sim_time": 32.5,
+      "source": "carla_camera",
+      "track_id": 10,
+      "confidence": 1.0,
+      "lag_s": 1.5,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_started",
+      "approach": "East + West",
+      "sim_time": 32.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_green",
+      "approach": "East + West",
+      "sim_time": 32.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": 0.0,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "East",
+      "sim_time": 34.5,
+      "source": "carla_camera",
+      "track_id": 20,
+      "confidence": 0.998,
+      "lag_s": 1.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_dispatched",
+      "approach": "South",
+      "sim_time": 35.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_ended",
+      "approach": "East + West",
+      "sim_time": 48.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": 15.5
+    },
+    {
+      "type": "ambulance_dispatched",
+      "approach": "West",
+      "sim_time": 50.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "West",
+      "sim_time": 64.5,
+      "source": "carla_camera",
+      "track_id": 88,
+      "confidence": 1.0,
+      "lag_s": 2.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_started",
+      "approach": "East + West",
+      "sim_time": 64.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_green",
+      "approach": "East + West",
+      "sim_time": 64.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": 0.0,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_dispatched",
+      "approach": "North",
+      "sim_time": 65.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_ended",
+      "approach": "East + West",
+      "sim_time": 71.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": 6.5
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "North",
+      "sim_time": 78.0,
+      "source": "carla_camera",
+      "track_id": 82,
+      "confidence": 0.761,
+      "lag_s": 2.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_started",
+      "approach": "North + South",
+      "sim_time": 78.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_green",
+      "approach": "North + South",
+      "sim_time": 78.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": 0.0,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "North",
+      "sim_time": 80.0,
+      "source": "carla_camera",
+      "track_id": 106,
+      "confidence": 1.0,
+      "lag_s": 2.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "North",
+      "sim_time": 80.5,
+      "source": "carla_camera",
+      "track_id": 113,
+      "confidence": 1.0,
+      "lag_s": 2.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_dispatched",
+      "approach": "East",
+      "sim_time": 80.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_ended",
+      "approach": "North + South",
+      "sim_time": 85.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": 7.5
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "East",
+      "sim_time": 92.5,
+      "source": "carla_camera",
+      "track_id": 99,
+      "confidence": 1.0,
+      "lag_s": 1.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_started",
+      "approach": "East + West",
+      "sim_time": 92.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_green",
+      "approach": "East + West",
+      "sim_time": 92.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": 0.0,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "East",
+      "sim_time": 94.5,
+      "source": "carla_camera",
+      "track_id": 108,
+      "confidence": 1.0,
+      "lag_s": 1.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "East",
+      "sim_time": 95.5,
+      "source": "carla_camera",
+      "track_id": 112,
+      "confidence": 1.0,
+      "lag_s": 1.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_dispatched",
+      "approach": "South",
+      "sim_time": 95.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_ended",
+      "approach": "East + West",
+      "sim_time": 102.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": 9.5
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "South",
+      "sim_time": 109.0,
+      "source": "carla_camera",
+      "track_id": 166,
+      "confidence": 1.0,
+      "lag_s": 1.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_started",
+      "approach": "North + South",
+      "sim_time": 109.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_green",
+      "approach": "North + South",
+      "sim_time": 109.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": 0.0,
+      "duration_s": null
+    },
+    {
+      "type": "ambulance_dispatched",
+      "approach": "West",
+      "sim_time": 110.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_ended",
+      "approach": "North + South",
+      "sim_time": 116.0,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": 7.0
+    },
+    {
+      "type": "ambulance_detected",
+      "approach": "West",
+      "sim_time": 124.5,
+      "source": "carla_camera",
+      "track_id": 164,
+      "confidence": 1.0,
+      "lag_s": 1.0,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_started",
+      "approach": "East + West",
+      "sim_time": 124.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_green",
+      "approach": "East + West",
+      "sim_time": 124.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": 0.0,
+      "duration_s": null
+    },
+    {
+      "type": "preempt_ended",
+      "approach": "East + West",
+      "sim_time": 137.5,
+      "source": null,
+      "track_id": null,
+      "confidence": null,
+      "lag_s": null,
+      "latency_s": null,
+      "duration_s": 13.0
+    }
+  ]
+}

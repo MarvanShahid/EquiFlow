@@ -52,6 +52,10 @@ export interface DetectStats {
   cameras: Record<string, { score: DetectScore; latest: DetectLatest }>;
   overall: DetectScore;
   iou_threshold: number;
+  /** classifier run name, e.g. cls_v6_carla */
+  classifier?: string;
+  /** --drive-signals: confirmed ambulances sent to the backend */
+  signals?: { enabled: boolean; sent: number; failed: number; last_error: string | null };
 }
 
 async function getJson<T>(url: string): Promise<T> {

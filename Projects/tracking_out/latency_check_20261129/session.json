@@ -1,0 +1,19 @@
+{
+  "source": "videos/test1.mp4",
+  "started": "2026-11-29T19:20:16",
+  "minutes": 5.0,
+  "config": "C:\\Smester7\\FYP_Equiflow\\EquiFlow\\backend\\config.live.yaml",
+  "intersection": null,
+  "approach": "North",
+  "lanes": false,
+  "calibrated": false,
+  "vote": {
+    "k": 3,
+    "m": 8,
+    "th_frame": 0.6,
+    "mean_min": 0.7
+  },
+  "cls_weights": "C:\\Smester7\\FYP_Equiflow\\EquiFlow\\Projects\\runs\\cls_v5_img128\\weights\\best.pt",
+  "python": "3.14.8",
+  "platform": "Windows-11-10.0.26200-SP0"
+}

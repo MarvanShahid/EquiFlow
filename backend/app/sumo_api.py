@@ -6,6 +6,7 @@
   POST /api/sumo/start {network, scenario, controller, speed, seed}
   POST /api/sumo/stop            POST /api/sumo/speed {speed}     POST /api/sumo/pause {paused}
   POST /api/sumo/ambulance {tls?, approach?}       dispatch an ambulance into the simulation
+  POST /api/sumo/detections {approach, track_id, p, sim_time, tls?}   confirmed ambulance from the CARLA cameras
   POST /api/sumo/preempt {tls, approach, duration_s}   operator test (EquiFlow controller only)
   WS   /ws/sumo                  {"type":"geometry"} on connect / new run, {"type":"frame"} ~6 Hz
 """
@@ -31,6 +32,17 @@ class StartIn(BaseModel):
     seed: int = 1
     base: Literal["adaptive", "marl", "fixed_time"] | None = None   # EquiFlow's base controller
     carla: bool = False   # also mirror this run into CARLA 3D: needs carla/bridge.py to join (carla/README.md)
+    # "carla": the junction the CARLA cameras watch takes its ambulance decision from the real vision pipeline on
+    # the CARLA frames (cosim/detect.py --drive-signals) instead of the virtual cameras; needs carla: true
+    vision: Literal["virtual", "carla"] = "virtual"
+
+
+class DetectionIn(BaseModel):
+    approach: str
+    track_id: int
+    p: float = Field(..., ge=0, le=1)       # classifier p(ambulance) of the confirmed track
+    sim_time: float                          # SUMO time of the camera frame (the bridge's X-Sim-Time)
+    tls: str | None = None
 
 
 class SpeedIn(BaseModel):
@@ -109,7 +121,7 @@ async def start(request: Request, body: StartIn):
     s = _sumo(request)
     # building the geometry and stopping the old run can take a moment: keep the event loop free
     return await asyncio.to_thread(_guard, s.start, body.network, body.scenario, body.controller, body.speed, body.seed,
-                                   body.base, body.carla)
+                                   body.base, body.carla, body.vision)
 
 
 @router.post("/stop")
@@ -135,6 +147,12 @@ def pause(request: Request, body: PauseIn):
 def ambulance(request: Request, body: AmbulanceIn):
     _guard(_sumo(request).dispatch_ambulance, body.tls, body.approach)
     return {"ok": True}
+
+
+@router.post("/detections")
+def detections(request: Request, body: DetectionIn):
+    """A confirmed ambulance from the vision pipeline on the CARLA cameras (only used by a vision 'carla' run)."""
+    return _guard(_sumo(request).external_detection, body.approach, body.track_id, body.p, body.sim_time, body.tls)
 
 
 @router.post("/preempt")

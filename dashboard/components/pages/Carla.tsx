@@ -76,6 +76,33 @@ export default function Carla() {
         />
       </section>
 
+      {carlaRun && (
+        <Banner
+          tone={run?.vision === "carla" && !stats?.signals?.enabled ? "warn" : "info"}
+          title={run?.vision === "carla" ? "Ambulance priority at this junction comes from these CARLA cameras" : "Signals are driven by SUMO's virtual cameras"}
+        >
+          {run?.vision === "carla" ? (
+            <>
+              The detections below are sent to the SUMO controller (classifier <code>{stats?.classifier ?? "?"}</code>):{" "}
+              {stats?.signals?.enabled
+                ? `${stats.signals.sent} confirmations sent, ${stats.signals.failed} failed; `
+                : "the detector is not sending them (start it with --drive-signals); "}
+              SUMO received {status?.carla_vision?.detections_received ?? 0} and announced{" "}
+              {status?.carla_vision?.ambulances_announced ?? 0} ambulances
+              {status?.carla_vision?.lag_s?.length
+                ? `, ${Math.max(...status.carla_vision.lag_s).toFixed(1)} s at most between camera frame and decision`
+                : ""}
+              . Vehicle counts still come from the virtual cameras.
+            </>
+          ) : (
+            <>
+              The detections below are for viewing and evaluation. To let them drive ambulance priority, start the run with
+              &ldquo;Priority from CARLA cameras&rdquo; and the detector with <code>--drive-signals</code>.
+            </>
+          )}
+        </Banner>
+      )}
+
       {waiting && (
         <Banner tone="warn" title="This run waits for the CARLA bridge">
           SUMO advances only when the bridge has joined as the second TraCI client. Start it in WSL:{" "}
@@ -226,9 +253,12 @@ export default function Carla() {
             )}
             <p className="chart-note" style={{ padding: "8px 16px 14px" }}>
               The tracker needs frames close together: run the simulation slower with more camera frames (bridge{" "}
-              <code>--camera-fps 10</code>, speed 0.5×) for higher recall. The ambulance classifier was trained on Pakistani ambulances;
-              CARLA only has a North American one, so a low p(ambulance) here is a domain gap, not a fault. These services run locally and
-              are not behind the backend&apos;s sign-in.
+              <code>--camera-fps 10</code>, speed 0.5×; 0.25× when the detections drive the signals, so the detector keeps up) for higher
+              recall.{" "}
+              {stats?.classifier === "cls_v6_carla"
+                ? "Classifier cls_v6_carla: the live classifier fine-tuned with crops from the CARLA cameras (CARLA's North American ambulance is not in the Pakistani training data); the camera junction keeps cls_v5_img128."
+                : "The ambulance classifier was trained on Pakistani ambulances; CARLA only has a North American one, so a low p(ambulance) here is a domain gap, not a fault (cosim/detect.py --cls-weights Projects/runs/cls_v6_carla/weights/best.pt uses the CARLA-tuned one)."}{" "}
+              These services run locally and are not behind the backend&apos;s sign-in.
             </p>
           </Card>
         </>

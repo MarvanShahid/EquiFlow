@@ -20,6 +20,9 @@ __pycache__/
 # Datasets / Generated Data
 Projects/Dataset/
 Projects/crops/
+# CARLA crops (cosim/collect_crops.py) and real + CARLA links (cosim/build_carla_split.py)
+Projects/crops_carla/
+Projects/crops_carla_mix/
 Projects/updated_crops/
 Projects/equiflow_det/
 Projects/harvest_tmp/

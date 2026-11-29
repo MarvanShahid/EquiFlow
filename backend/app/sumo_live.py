@@ -342,6 +342,10 @@ class VirtualCamera:
 
 
 # --------------------------------------------------------------------------- live runner
+VISIONS = ("virtual", "carla")
+CARLA_STALE_S = 2.0      # simulated seconds: a CARLA-camera confirmation older than this is not used
+
+
 class SumoLive:
     def __init__(self, cfg: AppConfig, bus: EventBus):
         self.cfg, self.bus = cfg, bus
@@ -368,6 +372,9 @@ class SumoLive:
         self._sumo_proc = None          # the SUMO process of a CARLA run (stop() may have to end it, see there)
         self._stop = threading.Event()
         self._start_lock = threading.Lock()
+        self._ext_lock = threading.Lock()                 # CARLA-camera detections (external_detection)
+        self._ext: dict[tuple[str, str], dict] = {}
+        self.ext_stats: dict = {"received": 0, "rejected": 0, "used_steps": 0, "lag_s": []}
 
     def _check(self) -> tuple[bool, str]:
         try:
@@ -381,9 +388,17 @@ class SumoLive:
 
     # ---------------------------------------------------------------- public API (any thread)
     def status(self) -> dict:
-        return {"available": self.available, "reason": self.reason, "state": self.state, "error": self.error,
-                "run": self.run, "run_id": self.run_id,
-                "sumo_home": str(self.home) if self.home else None}
+        out = {"available": self.available, "reason": self.reason, "state": self.state, "error": self.error,
+               "run": self.run, "run_id": self.run_id,
+               "sumo_home": str(self.home) if self.home else None}
+        if self.run and self.run.get("vision") == "carla":
+            with self._ext_lock:
+                lags = list(self.ext_stats["lag_s"])
+                out["carla_vision"] = {"detections_received": self.ext_stats["received"],
+                                       "ambulances_announced": len(lags),
+                                       "steps_with_priority_input": self.ext_stats["used_steps"],
+                                       "lag_s": lags}
+        return out
 
     def public_geometry(self) -> dict | None:
         if self.geometry is None:
@@ -391,13 +406,18 @@ class SumoLive:
         return {k: v for k, v in self.geometry.items() if not k.startswith("_")} | {"run_id": self.run_id}
 
     def start(self, network: str, scenario: str = "medium", controller: str = "equiflow",
-              speed: float | None = None, seed: int = 1, base: str | None = None, carla: bool = False) -> dict:
+              speed: float | None = None, seed: int = 1, base: str | None = None, carla: bool = False,
+              vision: str = "virtual") -> dict:
         if not self.available:
             raise RuntimeError(self.reason)
         if controller not in CONTROLLERS:
             raise ValueError(f"controller must be one of {CONTROLLERS}")
         if scenario not in SCENARIOS:
             raise ValueError(f"scenario must be one of {SCENARIOS}")
+        if vision not in VISIONS:
+            raise ValueError(f"vision must be one of {VISIONS}")
+        if vision == "carla" and not (carla and controller == "equiflow"):
+            raise ValueError("vision 'carla' needs a run mirrored in CARLA (carla: true) with the EquiFlow controller")
         ctrl_net = "actuated" if controller == "actuated" else "fixed"
         net = SUMO_DIR / "networks" / f"{network}_{ctrl_net}.net.xml"
         rou = SUMO_DIR / "routes" / f"{network}_{scenario}.rou.xml"
@@ -416,9 +436,13 @@ class SumoLive:
                 raise ValueError(f"base controller must be one of {BASES}")
             self.run = {"network": network, "scenario": scenario, "controller": controller, "seed": seed,
                         "speed": float(speed or self.cfg.sumo.speed), "base": base,
-                        "title": NETWORK_INFO.get(network, (network, ""))[0], "carla": bool(carla)}
+                        "title": NETWORK_INFO.get(network, (network, ""))[0], "carla": bool(carla),
+                        "vision": vision}
             if carla:
                 self.run["carla_port"] = self.cfg.sumo.carla_traci_port
+            with self._ext_lock:
+                self._ext = {}
+                self.ext_stats = {"received": 0, "rejected": 0, "used_steps": 0, "lag_s": []}
             self._stop = threading.Event()
             self._cmds = queue.Queue()
             self._thread = threading.Thread(target=self._worker, args=(net, rou, geo, dict(self.run), self._stop),
@@ -463,12 +487,55 @@ class SumoLive:
             raise RuntimeError("the simulation is not running")
         self._cmds.put(("ambulance", tls, approach))
 
+    def external_detection(self, approach: str, track_id: int, p: float, sim_time: float,
+                           tls: str | None = None) -> dict:
+        """A confirmed ambulance from the vision pipeline running on the CARLA approach cameras (cosim/detect.py).
+
+        Only a run started with vision 'carla' uses these: for the junction the cameras watch, they replace the
+        virtual cameras' ambulance decision (the vehicle counts still come from the virtual cameras). `sim_time` is
+        the SUMO time of the camera frame the detection was made on; detections older than CARLA_STALE_S
+        simulated seconds when SUMO reaches them are not used."""
+        if self.state not in ("running", "paused", "starting") or not self.run or self.run.get("vision") != "carla":
+            raise RuntimeError("no run with vision 'carla' is going")
+        tls_ids = [t["id"] for t in (self.geometry or {}).get("tls", [])]
+        tls = tls or (tls_ids[0] if tls_ids else None)
+        appr = next((t for t in (self.geometry or {}).get("tls", []) if t["id"] == tls), None)
+        if appr is None or approach not in {a["id"] for a in appr["approaches"]}:
+            raise ValueError(f"unknown junction / approach {tls} / {approach}")
+        with self._ext_lock:
+            self.ext_stats["received"] += 1
+            key = (tls, approach)
+            e = self._ext.get(key)
+            if e is None or sim_time >= e["sim_time"]:
+                self._ext[key] = {"sim_time": float(sim_time), "track": int(track_id), "p": float(p)}
+        return {"ok": True, "tls": tls, "approach": approach}
+
     def preempt(self, tls: str, approach: str, duration_s: float) -> None:
         if not self.run or self.run["controller"] != "equiflow":
             raise RuntimeError("manual priority needs the EquiFlow controller")
         self._cmds.put(("preempt", tls, approach, float(duration_s)))
 
     # ---------------------------------------------------------------- helpers
+    def _carla_present(self, tls: str, aid: str, now: float, announced: set) -> bool:
+        """Is a CARLA-camera confirmation for this approach recent enough to count at SUMO time `now`?"""
+        with self._ext_lock:
+            e = self._ext.get((tls, aid))
+            if e is None:
+                return False
+            lag = now - e["sim_time"]
+            if lag > CARLA_STALE_S:
+                return False
+            self.ext_stats["used_steps"] += 1
+            first = e["track"] not in announced
+            if first:
+                announced.add(e["track"])
+                self.ext_stats["lag_s"].append(round(lag, 2))
+        if first:
+            self._event(tls, "ambulance_detected", approach=aid, track_id=e["track"], confidence=round(e["p"], 3),
+                        source="carla_camera", frame_sim_time=round(e["sim_time"], 2), lag_s=round(lag, 2),
+                        sim_time=now)
+        return True
+
     def _event(self, tls: str | None, type: str, **data) -> None:
         sim_t = self.frame["t"] if self.frame else 0.0
         e = self.bus.publish(type, origin="sumo", intersection_id=f"sumo/{tls}" if tls else None,
@@ -538,6 +605,10 @@ class SumoLive:
                     lane_owner[ln] = (t["id"], a["id"])
 
         cams = {t["id"]: VirtualCamera(vcfg, rng, fps_step, sc.camera_miss_prob, sc.camera_fp_prob) for t in tls_list}
+        # vision 'carla': the ambulance decision at the junction the CARLA cameras watch comes from the real pipeline
+        # on CARLA frames (external_detection), not from the virtual camera
+        carla_tls = tls_list[0]["id"] if run.get("vision") == "carla" and tls_list else None
+        carla_announced: set[int] = set()
         self._cams = cams
         link_appr = {t["id"]: {i: a["id"] for a in t["approaches"] for i in a["links"]} for t in tls_list}
         corridor_amb: set[str] = set()          # vehicles a camera confirmed as ambulances
@@ -658,6 +729,8 @@ class SumoLive:
                 tid, aid = owner
                 tr = cams[tid].observe(vid, d["type"])
                 seen[tid][aid].append((vid, d, tr, dist))
+                if tid == carla_tls:
+                    continue                  # its ambulance decision comes from the CARLA cameras
                 if tr.active:
                     corridor_amb.add(vid)
                 if tr.active and not tr.announced:
@@ -721,6 +794,8 @@ class SumoLive:
             for t in tls_list:
                 tid = t["id"]
                 amb_appr = {aid: any(tr.active for *_, tr, _ in items) for aid, items in seen[tid].items()}
+                if tid == carla_tls:
+                    amb_appr = {aid: self._carla_present(tid, aid, now, carla_announced) for aid in amb_appr}
                 if mode == "equiflow":
                     c = ctrls[tid]
                     per_lane: Counter = Counter(d["lane"] for items in seen[tid].values() for _, d, _, _ in items)

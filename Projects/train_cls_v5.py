@@ -70,6 +70,7 @@ def main():
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--oversample", type=int, default=1, help="repeat each ambulance training crop this many times")
     ap.add_argument("--device", default="0")
+    ap.add_argument("--workers", type=int, default=8, help="data loader workers (fewer start faster on Windows)")
     ap.add_argument("--compare", nargs="+", help="only print a val-split comparison of these run names")
     a = ap.parse_args()
     runs = HERE / "runs"
@@ -97,7 +98,7 @@ def main():
         data = build_oversampled(data, runs / a.name / "data", a.oversample)
     model = YOLO(a.model)
     model.train(data=str(data), imgsz=a.imgsz, epochs=a.epochs, batch=a.batch, device=a.device,
-                project=str(runs), name=a.name, exist_ok=True)
+                project=str(runs), name=a.name, exist_ok=True, workers=a.workers)
     best = runs / a.name / "weights" / "best.pt"
     m = val_metrics(best, Path(a.data), a.imgsz, a.device)
     m.update(model=a.model, oversample=a.oversample, epochs=a.epochs)

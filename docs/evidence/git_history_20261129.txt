@@ -1,0 +1,28 @@
+# git log, 2026-11-29 (main = origin/main)
+3aa2009  2026-11-29  adeel-1234567  Updated backend with 3d images
+655d343  2026-11-29  adeel-1234567  Added Carla and Updated Dashboard
+d9b7458  2026-11-26  adeel-1234567  Dashboard with proper login
+46cbd36  2026-11-26  adeel-1234567  Updated Ui and dashboard
+ca5ffdb  2026-11-26  adeel-1234567  No hardware: software only
+ce511bd  2026-11-26  adeel-1234567  added gpu_combat.py and test_gpu_combat.py
+109e23d  2026-11-26  adeel-1234567  Updated
+e9925ae  2026-11-26  adeel-1234567  Iteration 2 write-up: results, report chapter 7 and chapter 3
+efb0247  2026-11-25  adeel-1234567  adding tune tracking
+470872d  2026-11-25  adeel-1234567  Iteration 2: detector evaluation, dataset clean-up, cls_v5 training, tracking on 12 videos
+95a7fe6  2026-11-21  Abdul Hadi  Merge branch 'iteration2'
+6d67a9c  2026-11-15  Abdul Hadi  Iteration 2: tracking, control, integration and held-out evaluation
+b2d2e28  2026-11-08  MarvanShahid  Update dashboard package-lock.json after npm install
+fd5d04d  2026-11-08  MarvanShahid  Add SUMO adaptive signal controller and fix generated sumocfg files
+5996256  2026-10-24  Adeel-Parvaiz  Updated Equiflow with frontend and backend dashboard and models_weight
+
+# commits per author name
+    10	adeel-1234567
+     2	Abdul Hadi
+     2	MarvanShahid
+     1	Adeel-Parvaiz
+
+# files changed per author (all history)
+adeel-1234567: 270 files, +242536 lines
+Adeel-Parvaiz: 1315 files, +314301 lines
+MarvanShahid: 75 files, +325 lines
+Abdul Hadi: 161 files, +42591 lines

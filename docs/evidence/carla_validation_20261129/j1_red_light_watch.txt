@@ -1,0 +1,12 @@
+# J1 (backend simulated cameras): red-light behaviour, 2026-11-29T19:21:12+05:00
+N gre v10 q0 | E red v17 q16 | S red v17 q17 | W red v16 q16
+N red v10 q8 | E red v17 q16 | S red v17 q17 | W red v16 q16
+N red v13 q11 | E red v17 q17 | S gre v19 q0 | W red v16 q16
+N red v15 q15 | E red v17 q17 | S gre v16 q0 | W red v16 q16
+N red v16 q16 | E red v17 q17 | S red v15 q12 | W red v16 q16
+N red v16 q16 | E gre v18 q0 | S red v16 q16 | W red v16 q16
+N red v16 q16 | E yel v18 q0 | S red v17 q16 | W red v17 q16
+N red v16 q16 | E red v16 q15 | S red v17 q16 | W red v17 q16
+N red v16 q16 | E red v16 q16 | S red v17 q16 | W gre v17 q0
+N red v17 q16 | E red v16 q16 | S red v17 q17 | W gre v14 q0
+samples 78 red-light runners 0

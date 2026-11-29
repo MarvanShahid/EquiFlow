@@ -107,18 +107,48 @@ class CameraRun:
         self.annotated = None            # latest annotated frame (encoded to JPEG only when someone asks)
         self.latest: dict = {}
         self.queue: "queue.Queue" = queue.Queue(maxsize=30)
+        self.first_y: dict[int, float] = {}   # track id -> box bottom (fraction of image height) when first seen
+
+
+# --drive-signals sends only ambulances coming towards the junction. Each CARLA camera sits at the stop line and looks
+# up its approach, so an inbound vehicle moves down the image and an outbound one (leaving the junction on this arm's
+# other lanes) moves up. A confirmed track is sent once its box bottom has moved down by APPROACH_DY (fraction of the
+# image height) since it was first seen; that stays true while it waits at a red light.
+APPROACH_DY = 0.02
 
 
 class Detector:
     def __init__(self, args):
         self.args = args
         self.cfg = load_config(str(ROOT / "backend" / args.config)).vision
+        if args.cls_weights:                       # e.g. the CARLA-tuned classifier; the live config is not changed
+            self.cfg.cls_weights = str(Path(args.cls_weights).resolve())
         log.info("pipeline: %s + ByteTrack, classifier %s (%d px), vote %d of %d, mean >= %.2f, device %s",
                  Path(self.cfg.det_weights).name, Path(self.cfg.cls_weights).parent.parent.name, self.cfg.cls_imgsz,
                  self.cfg.k, self.cfg.m, self.cfg.mean_min, self.cfg.device)
         self.classifier = SharedClassifier(self.cfg)
         self.runs: dict[str, CameraRun] = {}
         self.lock = threading.Lock()
+        # --drive-signals: confirmed ambulances go to the backend, whose SUMO junction then takes its priority
+        # decision from them (a run started with vision 'carla'); sent from their own thread, never blocking the GPU
+        self.signals = {"enabled": bool(args.drive_signals), "sent": 0, "failed": 0, "last_error": None,
+                        "suppressed_outbound": 0}
+        self.outbox: "queue.Queue" = queue.Queue(maxsize=500)
+        if args.drive_signals:
+            threading.Thread(target=self._send_loop, daemon=True, name="signals").start()
+            log.info("driving signals: confirmed ambulances -> %s/api/sumo/detections", args.backend)
+
+    def _send_loop(self) -> None:
+        while True:
+            body = self.outbox.get()
+            try:
+                req = urllib.request.Request(self.args.backend + "/api/sumo/detections", json.dumps(body).encode(),
+                                             {"Content-Type": "application/json"})
+                urllib.request.urlopen(req, timeout=3).read()
+                self.signals["sent"] += 1
+            except Exception as e:  # noqa: BLE001 - a backend that is down or a run without vision 'carla'
+                self.signals["failed"] += 1
+                self.signals["last_error"] = str(e)[:200]
 
     def bridge(self, path: str, timeout: float = 5.0):
         return urllib.request.urlopen(f"{self.args.bridge}{path}", timeout=timeout)
@@ -177,6 +207,24 @@ class Detector:
         t0 = time.perf_counter()
         res = run.tracker.process(img)
         ms = (time.perf_counter() - t0) * 1000.0
+        if self.signals["enabled"]:
+            H = img.shape[0]
+            for t in res.tracks or []:
+                y2 = t["box"][3] / H
+                y0 = run.first_y.setdefault(t["id"], y2)
+                if len(run.first_y) > 5000:            # forget old tracks
+                    for k in list(run.first_y)[:2500]:
+                        run.first_y.pop(k, None)
+                if t["state"] != "ambulance":          # not confirmed by the K-of-M vote
+                    continue
+                if y2 - y0 < APPROACH_DY:              # leaving the junction, or not yet seen moving towards it
+                    self.signals["suppressed_outbound"] += 1
+                    continue
+                try:
+                    self.outbox.put_nowait({"approach": run.name, "track_id": int(t["id"]),
+                                            "p": round(float(t["p"]), 3), "sim_time": float(sim_time)})
+                except queue.Full:
+                    self.signals["failed"] += 1
         self.evaluate(run, res, truth, img, sim_time, frame_no, ms)
         return True
 
@@ -265,7 +313,8 @@ class Detector:
             for n, r in self.runs.items():
                 total.add(r.score)
                 out[n] = {"score": r.score.summary(), "latest": r.latest}
-            return {"cameras": out, "overall": total.summary(), "iou_threshold": IOU_MATCH}
+            return {"cameras": out, "overall": total.summary(), "iou_threshold": IOU_MATCH,
+                    "classifier": Path(self.cfg.cls_weights).parent.parent.name, "signals": dict(self.signals)}
 
     def run(self) -> None:
         for name in self.wait_for_cameras():
@@ -351,6 +400,12 @@ def main() -> None:
                    help="cosim/bridge.py camera server (127.0.0.1, not localhost: Windows tries IPv6 first, a 2 s stall per request)")
     p.add_argument("--config", default="config.live.yaml", help="backend config with the vision settings")
     p.add_argument("--port", type=int, default=8815)
+    p.add_argument("--cls-weights", help="classifier weights to use instead of the config's (e.g. "
+                   "Projects/runs/cls_v6_carla/weights/best.pt)")
+    p.add_argument("--drive-signals", action="store_true",
+                   help="send confirmed ambulances to the backend (POST /api/sumo/detections): with a run started "
+                        "with vision 'carla', SUMO's priority at the camera junction then comes from this pipeline")
+    p.add_argument("--backend", default="http://127.0.0.1:8000")
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:

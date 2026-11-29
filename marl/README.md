@@ -30,6 +30,9 @@ Use it: in the dashboard pick **EquiFlow MARL**, or set `sumo.base_controller: m
 or `controller: marl` (camera junction) in `backend/config.yaml`. Without trained weights it falls
 back to the adaptive controller and says so.
 
-Current state (55 episodes): ambulances wait 0.05 s at signals, cars 8.4 s, against 7.6 s for the
-hand-tuned adaptive controller and 6.5 s for SUMO's actuated plan (48 matched runs). Training longer,
-on full-hour episodes, is the obvious next step.
+First policy (55 episodes, kept for the record): ambulances wait 0.05 s at signals, cars 8.4 s, against
+7.6 s for the hand-tuned adaptive controller and 6.5 s for SUMO's actuated plan (48 matched runs).
+
+Superseded: the current weights (`weights/marl_policy.npz`) come from a retrain from scratch for 120 episodes
+(`training_log.csv`, episodes 1-120) with a reward that also charges vehicles waiting more than 20 s, evaluated on
+the held-out seeds 6-10: see docs/RESULTS.md (MARL section) and docs/ITERATION2.md (Iteration 2b).

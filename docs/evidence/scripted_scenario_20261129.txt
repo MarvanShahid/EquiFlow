@@ -1,0 +1,33 @@
+running in SIMULATION mode (mode=sim in config)
+Running the scripted ambulance scenario ...
+  t=  0.0s  mode=NORMAL    North:green
+  t=  5.0s  mode=PREEMPT   North:yellow
+  t= 10.0s  mode=PREEMPT   West:green
+  t= 15.0s  mode=PREEMPT   West:green
+  t= 20.0s  mode=RECOVERY  all red
+  t= 25.1s  mode=RECOVERY  East:green
+  t= 30.1s  mode=PREEMPT   East:green
+  t= 35.1s  mode=PREEMPT   East:green
+  t= 40.1s  mode=PREEMPT   East:yellow
+  t= 45.1s  mode=PREEMPT   North:green
+  t= 50.1s  mode=PREEMPT   North:green
+  t= 55.2s  mode=RECOVERY  all red
+  t= 60.2s  mode=RECOVERY  South:green
+  t= 65.2s  mode=RECOVERY  South:green
+  t= 70.2s  mode=RECOVERY  South:green
+  t= 75.0s  mode=RECOVERY  South:green
+  t= 80.0s  mode=RECOVERY  South:green
+  t= 85.0s  mode=RECOVERY  South:green
+  t= 90.1s  mode=RECOVERY  all red
+  t= 95.1s  mode=RECOVERY  West:green
+  t=100.1s  mode=RECOVERY  West:green
+  t=105.1s  mode=RECOVERY  West:green
+  t=110.2s  mode=RECOVERY  West:green
+
+Event log: /mnt/c/Smester7/FYP_Equiflow/EquiFlow/backend/logs/scenario_events.csv
+Episodes:  /mnt/c/Smester7/FYP_Equiflow/EquiFlow/backend/logs/scenario_episodes.csv
+
+  #1 served West        trigger=camera  detection->green=5.03 s  held 12.9 s  ended=cleared  recovery: East; South; North (1 greens)
+  #2 served East; North trigger=camera  detection->green=0.01 s  held 20.5 s  ended=cleared  recovery: South; West (2 greens)
+
+PASS: every preemption was triggered by a detection, completed and followed by recovery

@@ -1,0 +1,3 @@
+intersection_id,approach,trigger,detected_ts,started_ts,green_ts,ended_ts,served,detection_to_green_s,green_latency_s,preempt_duration_s,ended_reason,recovery_plan,recovery_greens,recovery_end_ts,recovery_s,completed
+J1,West,camera,1795962631.582,1795962631.584,1795962636.614,1795962644.475,West,5.03,5.03,12.9,cleared,East; South; North,1,,,True
+J1,North,camera,1795962657.644,1795962657.65,1795962657.653,1795962678.159,East; North,0.01,0.01,20.5,cleared,South; West,2,,,True

@@ -1,0 +1,34 @@
+started low: starting
+cameras: ['North', 'South', 'West', 'East']
+
+[1] annotated feed vs raw CARLA frame (median absolute pixel difference, 0-255)
+  North: same camera's CARLA frame 1.0 (frame 4082)  |  South camera's frame 3.0
+  South: same camera's CARLA frame 1.0 (frame 4087)  |  West camera's frame 2.0
+  West : same camera's CARLA frame 1.0 (frame 4087)  |  East camera's frame 4.0
+  East : same camera's CARLA frame 1.0 (frame 4091)  |  North camera's frame 3.0
+
+[2] sampling 100 s
+
+[3] 1327 processed frames checked against CARLA ground truth
+  all          frames 1327  P 0.85  R 0.62  dets/frame 0.2  visible/frame 0.3
+  cam:East     frames  331  P 0.90  R 0.59  dets/frame 0.3  visible/frame 0.5
+  cam:North    frames  332  P 0.76  R 0.57  dets/frame 0.2  visible/frame 0.3
+  cam:South    frames  331  P 0.92  R 0.66  dets/frame 0.3  visible/frame 0.4
+  cam:West     frames  333  P 0.65  R 0.81  dets/frame 0.1  visible/frame 0.1
+  lamp:green   frames  537  P 0.75  R 0.58  dets/frame 0.3  visible/frame 0.4
+  lamp:red     frames  712  P 0.95  R 0.60  dets/frame 0.2  visible/frame 0.2
+  lamp:yellow  frames   78  P 0.95  R 0.82  dets/frame 0.5  visible/frame 0.6
+
+  ByteTrack: 12 SUMO vehicles matched, 12 seen in 3+ sampled frames; 7 kept one track id throughout; 7 id switches over 259 matches
+  track ids unique within each frame: True
+
+  SUMO samples 386; North lamp seen: {'green': 153, 'yellow': 22, 'red': 211}; modes seen: {'NORMAL': 310, 'PREEMPT': 76}
+  halting vehicles (SUMO): min 0 max 2
+
+  counts per camera (mean over sampled frames): SUMO approach count | CARLA visible (truth) | pipeline detections
+    North:   0.5 |   0.3 |   0.2
+    South:   0.2 |   0.4 |   0.3
+    West :   0.0 |   0.1 |   0.1
+    East :   0.8 |   0.5 |   0.3
+
+provenance summary: {'North': '1.0 vs 3.0', 'South': '1.0 vs 2.0', 'West': '1.0 vs 4.0', 'East': '1.0 vs 3.0'}

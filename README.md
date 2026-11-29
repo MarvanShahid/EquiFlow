@@ -174,7 +174,7 @@ The Results page of the dashboard reads `results/heldout/` when it exists.
 
 ```bash
 cd backend
-pytest                      # 73 tests; or: python tests/test_controller.py
+pytest                      # 80 tests in WSL (+4 GPU tests on Windows); or: python tests/test_controller.py
 ```
 - `test_sumo.py`: SUMO geometry, signal phases, a headless run with ambulance priority, the green corridor and camera noise (skipped without SUMO)
 - `test_marl.py`: MARL decisions, the 90 s fairness guard, learning updates, save/load

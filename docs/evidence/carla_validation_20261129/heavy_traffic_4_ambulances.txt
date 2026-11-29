@@ -1,0 +1,67 @@
+started high: starting
+cameras: ['North', 'South', 'West', 'East']
+
+[1] annotated feed vs raw CARLA frame (median absolute pixel difference, 0-255)
+  North: vs its own CARLA frame 3.6% (frame 7574)  |  vs the South camera's frame 32.3%
+  South: vs its own CARLA frame 0.1% (frame 7574)  |  vs the West camera's frame 26.7%
+  West : vs its own CARLA frame 1.4% (frame 7577)  |  vs the East camera's frame 26.6%
+  East : vs its own CARLA frame 2.8% (frame 7578)  |  vs the North camera's frame 24.3%
+
+[2] sampling 240 s, ambulances from ['North', 'East', 'South', 'West']
+  t+ 10.1 s  ambulance dispatched from North
+  t+ 55.2 s  ambulance dispatched from East
+  t+100.2 s  ambulance dispatched from South
+  t+145.4 s  ambulance dispatched from West
+
+[3] 2263 processed frames checked against CARLA ground truth
+  all          frames 2263  P 0.84  R 0.54  dets/frame 0.4  visible/frame 0.6
+  cam:East     frames  568  P 0.83  R 0.70  dets/frame 0.4  visible/frame 0.5
+  cam:North    frames  567  P 0.74  R 0.37  dets/frame 0.1  visible/frame 0.2
+  cam:South    frames  564  P 0.77  R 0.43  dets/frame 0.1  visible/frame 0.3
+  cam:West     frames  564  P 0.87  R 0.53  dets/frame 0.8  visible/frame 1.3
+  lamp:None    frames  297  P 0.90  R 0.48  dets/frame 0.2  visible/frame 0.4
+  lamp:green   frames  787  P 0.82  R 0.42  dets/frame 0.4  visible/frame 0.7
+  lamp:red     frames 1055  P 0.85  R 0.67  dets/frame 0.4  visible/frame 0.5
+  lamp:yellow  frames  124  P 0.90  R 0.51  dets/frame 0.2  visible/frame 0.3
+
+  unmatched detections (false positives) by cause:
+    East  no vehicle there                 3
+    East  occluded vehicle                 37
+    East  real vehicle, box IoU 0.1-0.5    2
+    North no vehicle there                 4
+    North occluded vehicle                 2
+    North real vehicle, box IoU 0.1-0.5    8
+    South no vehicle there                 2
+    South occluded vehicle                 13
+    South real vehicle, box IoU 0.1-0.5    4
+    West  no vehicle there                 4
+    West  occluded vehicle                 44
+    West  real vehicle, box IoU 0.1-0.5    8
+    all   no vehicle there                 13
+    all   occluded vehicle                 96
+    all   real vehicle, box IoU 0.1-0.5    22
+  examples with no vehicle there (cam, frame, class, box): [('West', 7576, 'truck', [525, 216, 566, 252]), ('West', 7581, 'truck', [537, 215, 571, 246]), ('North', 7584, 'car', [608, 227, 627, 246]), ('North', 7585, 'car', [607, 227, 626, 247]), ('North', 7586, 'car', [607, 228, 626, 248]), ('North', 7587, 'truck', [606, 229, 626, 249])]
+
+  ByteTrack: 32 SUMO vehicles matched, 27 seen in 3+ sampled frames; 14 kept one track id throughout; 25 id switches over 693 matches
+  track ids unique within each frame: True
+
+  SUMO samples 1436; North lamp seen: {'green': 656, 'yellow': 143, 'red': 637}; modes seen: {'NORMAL': 656, 'PREEMPT': 780}
+  halting vehicles (SUMO): min 0 max 4
+
+  counts per camera (mean over sampled frames): SUMO approach count | CARLA visible (truth) | pipeline detections
+    North:   0.3 |   0.2 |   0.1
+    South:   0.5 |   0.3 |   0.1
+    West :   1.2 |   1.3 |   0.8
+    East :   0.9 |   0.5 |   0.4
+
+[4] ambulance priority (SUMO side) and the CARLA vision path
+  from North: SUMO camera confirmed at sim 8.5 s | priority for North at 8.5 s | North green at 8.5 s | confirmation to green 0.0 s | ambulance past the stop line at 14.5 s, lamp still green
+     lamps when North went green: {'North': 'green', 'East': 'red', 'South': 'green', 'West': 'red'}  (conflicting approaches red: True)
+  from East: SUMO camera confirmed at sim 40.0 s | priority for East at 40.0 s | East green at 40.0 s | confirmation to green 0.0 s | ambulance past the stop line at 46.0 s, lamp still green
+     lamps when East went green: {'North': 'red', 'East': 'green', 'South': 'red', 'West': 'green'}  (conflicting approaches red: True)
+  from South: SUMO camera confirmed at sim 62.5 s | priority for South at 62.5 s | South green at 65.5 s | confirmation to green 3.0 s | ambulance past the stop line at 69.0 s, lamp still green
+     lamps when South went green: {'North': 'green', 'East': 'red', 'South': 'green', 'West': 'red'}  (conflicting approaches red: True)
+  from West: SUMO camera confirmed at sim - s | priority for West at 10.0 s | West green at - s
+  CARLA cameras: ambulance visible in 208 sampled frames {'North': 86, 'South': 55, 'East': 51, 'West': 16}; detected (box) in 84; classifier p mean 0.13; confirmed by the vote in 2
+
+provenance summary: {'North': '3.6 vs 32.3', 'South': '0.1 vs 26.7', 'West': '1.4 vs 26.6', 'East': '2.8 vs 24.3'}

@@ -297,3 +297,7 @@ Source: `sumo/results/performance.md`.
   took 470 ms per frame, so the live pipeline needs a GPU for real time.
 - **Live backend on the GPU** (`config.live.yaml`, one feed, test1.mp4, mains power): the whole pipeline
   (detector + ByteTrack + classifier + vote) takes a median 26 ms per frame, p95 33 ms (~38 fps per feed).
+  *Re-check, 29 Nov 2026:* no log of this measurement was kept. Re-measured with `Projects/field_record.py` on the
+  same video (`Projects/tracking_out/latency_check_20261129/`): median 73.7 ms, p95 128 ms, fastest 25.6 ms, on
+  **battery** with other work running, so not comparable; it needs repeating on mains power before it is quoted.
+  The 45 ms figure above is an estimate from per-stage timings, not an end-to-end measurement.
