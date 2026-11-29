@@ -16,6 +16,7 @@ cameras / videos ──► vision worker ──► signal controller ──► e
 | `backend/app/comms/mqtt_bridge.py` | Optional MQTT topics from the roadmap |
 | `backend/app/sumo_live.py`, `sumo_api.py` | Live SUMO view: runs a `sumo/` network through TraCI with every signal driven by the same controller, and streams it to the dashboard |
 | `dashboard/` | Next.js (App Router, TypeScript): operations dashboard (overview, live traffic, signals and safety, lanes, emergency, MARL, SUMO, cameras, reports, logs, settings) |
+| `cosim/` | Optional CARLA 3D co-simulation: mirrors a SUMO run step for step (vehicles and the controller's signal states) on a 3D model of the junction, with approach cameras feeding the vision pipeline; see [cosim/README.md](cosim/README.md) |
 | `sumo/` | Islamabad junction networks, baseline runs (`run_sim.py`) and the EquiFlow evaluation (`run_equiflow.py`) |
 
 ## Run it
@@ -64,6 +65,7 @@ locked and operators confirm every critical action; the backend still checks eac
 | **MARL Controller** (`/marl`) | Agents, live decisions with their inputs and who decided (agent or safety layer), policy description, training curves |
 | **Simulation (SUMO)** (`/simulation`) | Start / restart / pause / speed / stop, ambulance dispatch, network map, junction panel with *why this green*, virtual cameras |
 | **Camera Monitoring** (`/cameras`) | Source health, processing rate and the annotated feeds |
+| **3D View (CARLA)** (`/carla`) | Optional: the SUMO run in CARLA 3D, the vision pipeline on CARLA approach cameras, and its scores against SUMO's ground truth |
 | **Analytics & Reports** (`/reports`) | Fixed-time vs actuated vs EquiFlow vs MARL from `sumo/results`, robustness grid, MARL training (old `/results` redirects here) |
 | **System Logs** (`/logs`) | The event and audit log with severity / category / source filters and CSV export |
 | **Settings** (`/settings`) | Theme, session (role, expiry), connection and read-only backend configuration |

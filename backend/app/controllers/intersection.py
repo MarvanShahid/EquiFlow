@@ -6,6 +6,7 @@ Guarantees (covered by tests/test_controller.py):
   * an ambulance on approach A turns A green and the other three red
   * preemption is FIFO when several ambulances are present
   * a stuck detection cannot hold the junction longer than max_preempt_s
+  * a priority green runs at least min_green_s, even when its ambulance clears the moment it starts
   * after a preemption, approaches that waited get extra green (fair recovery), longest wait first,
     more of it for longer queues
   * an empty green ends early (gap-out) only after gap_out_min_green_s, only if another approach has
@@ -293,7 +294,10 @@ class IntersectionController:
                            greens_s={a: (round(d, 1) if d is not None else None) for a, d in self.recovery_plan},
                            queues={a: self.vehicles.get(a, 0) for a in others})
         if self.stage is Stage.GREEN and self.cur in self.served:
-            self.stage_dur = 0.0  # release the junction right away
+            # release the junction right away, but never before the green has run its minimum: when the ambulance
+            # clears just as its green starts, an immediate release gave a green of a fraction of a second, which the
+            # conflict monitor rightly flagged (short_green) and latched the fail-safe
+            self.stage_dur = max(self.cfg.min_green_s, now - self.stage_start)
         self.preempt_started = None
         self.served = set()
 

@@ -30,6 +30,7 @@ class StartIn(BaseModel):
     speed: float | None = Field(None, gt=0, le=50)
     seed: int = 1
     base: Literal["adaptive", "marl", "fixed_time"] | None = None   # EquiFlow's base controller
+    carla: bool = False   # also mirror this run into CARLA 3D: needs carla/bridge.py to join (carla/README.md)
 
 
 class SpeedIn(BaseModel):
@@ -108,7 +109,7 @@ async def start(request: Request, body: StartIn):
     s = _sumo(request)
     # building the geometry and stopping the old run can take a moment: keep the event loop free
     return await asyncio.to_thread(_guard, s.start, body.network, body.scenario, body.controller, body.speed, body.seed,
-                                   body.base)
+                                   body.base, body.carla)
 
 
 @router.post("/stop")

@@ -365,6 +365,7 @@ class SumoLive:
         self.stopped_by_class: dict[str, int] = defaultdict(int)
         self.steps = 0
         self._thread: threading.Thread | None = None
+        self._sumo_proc = None          # the SUMO process of a CARLA run (stop() may have to end it, see there)
         self._stop = threading.Event()
         self._start_lock = threading.Lock()
 
@@ -390,7 +391,7 @@ class SumoLive:
         return {k: v for k, v in self.geometry.items() if not k.startswith("_")} | {"run_id": self.run_id}
 
     def start(self, network: str, scenario: str = "medium", controller: str = "equiflow",
-              speed: float | None = None, seed: int = 1, base: str | None = None) -> dict:
+              speed: float | None = None, seed: int = 1, base: str | None = None, carla: bool = False) -> dict:
         if not self.available:
             raise RuntimeError(self.reason)
         if controller not in CONTROLLERS:
@@ -415,7 +416,9 @@ class SumoLive:
                 raise ValueError(f"base controller must be one of {BASES}")
             self.run = {"network": network, "scenario": scenario, "controller": controller, "seed": seed,
                         "speed": float(speed or self.cfg.sumo.speed), "base": base,
-                        "title": NETWORK_INFO.get(network, (network, ""))[0]}
+                        "title": NETWORK_INFO.get(network, (network, ""))[0], "carla": bool(carla)}
+            if carla:
+                self.run["carla_port"] = self.cfg.sumo.carla_traci_port
             self._stop = threading.Event()
             self._cmds = queue.Queue()
             self._thread = threading.Thread(target=self._worker, args=(net, rou, geo, dict(self.run), self._stop),
@@ -427,6 +430,20 @@ class SumoLive:
     def stop(self) -> None:
         self._stop.set()
         t = self._thread
+        # A CARLA run's SUMO waits for the bridge (second TraCI client) in the handshake and before every step. If
+        # the bridge never joined, the worker is blocked there: end that SUMO so the worker returns and the port is
+        # free for the next run.
+        proc = self._sumo_proc
+        if proc is not None:
+            if t is not None and t.is_alive():
+                t.join(timeout=2)
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except Exception:  # noqa: BLE001
+                    proc.kill()
+        self._sumo_proc = None
         if t is not None and t.is_alive() and t is not threading.current_thread():
             t.join(timeout=10)
         self._thread = None
@@ -471,10 +488,24 @@ class SumoLive:
                "--waiting-time-memory", "10000", "--collision.action", "warn"]
         if self.tripinfo is not None:
             cmd += ["--tripinfo-output", str(self.tripinfo)]
+        carla = bool(run.get("carla"))
         try:
-            traci.start(cmd, label=label)
+            if carla:
+                # Leave a second client slot for the CARLA bridge, which steps after us (order 2). SUMO completes
+                # the TraCI handshake only once both clients are connected, so start the process ourselves:
+                # stop() can then end it even while we are still waiting for the bridge.
+                import subprocess
+                port = int(run["carla_port"])
+                self._sumo_proc = subprocess.Popen(cmd + ["--num-clients", "2", "--remote-port", str(port)])
+                traci.init(port=port, label=label, proc=self._sumo_proc, numRetries=60)
+            else:
+                traci.start(cmd, label=label)
             conn = traci.getConnection(label)
+            if carla:
+                conn.setOrder(1)
         except Exception as e:  # noqa: BLE001
+            if stop.is_set():   # stopped while a CARLA run was still waiting for the bridge
+                return
             self.state, self.error = "error", f"could not start SUMO: {e}"
             log.exception("could not start SUMO")
             return

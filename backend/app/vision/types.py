@@ -24,6 +24,9 @@ class FrameResult:
     annotated: Any = None               # BGR image with boxes drawn (numpy array)
     queue: int | None = None            # vehicles standing still inside the zone (None = no zone configured)
     lanes: dict | None = None           # lane id -> {vehicles, queued, queue_m} (None = no lanes configured)
+    # every tracked box this frame: {"id", "cls" (detector class name), "p" (ambulance probability),
+    # "state" ("ambulance" | "votes" | "vehicle"), "box": (x1, y1, x2, y2)}; used by cosim/detect.py's evaluation
+    tracks: list[dict] | None = None
 
 
 OnResult = Callable[[str, FrameResult, float], None]  # (approach, result, fps)

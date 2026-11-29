@@ -1,5 +1,6 @@
 import {
   Activity,
+  Box,
   BookOpen,
   BrainCircuit,
   Cctv,
@@ -41,6 +42,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/marl", label: "MARL Controller", icon: BrainCircuit, desc: "Adaptive controller decisions and training" },
       { href: "/simulation", label: "Simulation (SUMO)", icon: Network, desc: "Run and inspect the SUMO network" },
       { href: "/cameras", label: "Camera Monitoring", icon: Cctv, desc: "Camera sources and processing" },
+      { href: "/carla", label: "3D View (CARLA)", icon: Box, desc: "The SUMO run in 3D, with the vision pipeline on CARLA cameras" },
     ],
   },
   {

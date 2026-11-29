@@ -95,10 +95,15 @@ class DirectionTracker:
         r = self.det.track(source=frame, tracker="bytetrack.yaml", persist=True, imgsz=c.imgsz,
                            conf=c.det_conf, classes=c.vehicle_classes, device=c.device, verbose=False)[0]
 
-        crops, keep = [], []
+        crops, keep, cls_of = [], [], {}
         if r.boxes is not None and r.boxes.id is not None:
             ids = r.boxes.id.int().cpu().tolist()
-            for tid, (x1, y1, x2, y2) in zip(ids, r.boxes.xyxy.cpu().numpy()):
+            cls = getattr(r.boxes, "cls", None)          # detector class per box, when the result carries it
+            label_of = getattr(r, "names", None) or {}
+            names = ([label_of.get(int(k), "vehicle") for k in cls.int().cpu().tolist()] if cls is not None
+                     else ["vehicle"] * len(ids))
+            for tid, name, (x1, y1, x2, y2) in zip(ids, names, r.boxes.xyxy.cpu().numpy()):
+                cls_of[int(tid)] = name
                 bw, bh = x2 - x1, y2 - y1
                 if min(bw, bh) < min_side:
                     continue
@@ -115,6 +120,7 @@ class DirectionTracker:
 
         ps = self.cls.prob_ambulance(crops) if crops else []
         seen: dict[int, tuple] = {}
+        tracks: list[dict] = []
         new_confirmed: list[AmbDet] = []
         in_zone = queued = 0
         lane_pts: list[tuple[float, float, bool]] = []
@@ -153,12 +159,14 @@ class DirectionTracker:
             elif tid in self.active and n_votes <= c.release:
                 self.active.discard(tid)
 
+            name = cls_of.get(tid, "vehicle")
             if tid in self.active:
-                color, label = (0, 0, 255), f"AMBULANCE id{tid} p{p:.2f}"
+                color, label, state = (0, 0, 255), f"AMBULANCE id{tid} p{p:.2f}", "ambulance"
             elif n_votes > 0:
-                color, label = (0, 255, 255), f"? id{tid} p{p:.2f}"
+                color, label, state = (0, 255, 255), f"? {name} id{tid} p{p:.2f}", "votes"
             else:
-                color, label = (0, 200, 0), f"id{tid} p{p:.2f}"
+                color, label, state = (0, 200, 0), f"{name} id{tid} p{p:.2f}", "vehicle"
+            tracks.append({"id": tid, "cls": name, "p": round(float(p), 3), "state": state, "box": (x1, y1, x2, y2)})
             cv2.rectangle(frame, (x1, y1), (x2, y2), color, thick)
             cv2.putText(frame, label, (x1, max(y1 - 6, 20)), cv2.FONT_HERSHEY_SIMPLEX, fscale, color, thick)
             seen[tid] = (p, x1, y1, x2, y2)
@@ -177,12 +185,12 @@ class DirectionTracker:
         if self.zone is None and lanes is not None:           # lanes but no zone: the lanes are the approach
             return FrameResult(vehicles=sum(r["vehicles"] for r in lanes.values()), ambulances=ambulances,
                                new_confirmed=new_confirmed, annotated=frame,
-                               queue=sum(r["queued"] for r in lanes.values()), lanes=lanes)
+                               queue=sum(r["queued"] for r in lanes.values()), lanes=lanes, tracks=tracks)
         if self.zone is None:
             return FrameResult(vehicles=len(keep), ambulances=ambulances, new_confirmed=new_confirmed,
-                               annotated=frame)
+                               annotated=frame, tracks=tracks)
         return FrameResult(vehicles=in_zone, ambulances=ambulances, new_confirmed=new_confirmed, annotated=frame,
-                           queue=queued, lanes=lanes)
+                           queue=queued, lanes=lanes, tracks=tracks)
 
     @staticmethod
     def _det(tid, p, x1, y1, x2, y2, W, H) -> AmbDet:

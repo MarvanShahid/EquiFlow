@@ -39,7 +39,7 @@ export interface SumoStatus {
   reason: string;
   state: "idle" | "starting" | "running" | "paused" | "finished" | "error";
   error: string | null;
-  run: null | { network: string; scenario: Scenario; controller: Controller; seed: number; speed: number; title: string; base?: Base };
+  run: null | { network: string; scenario: Scenario; controller: Controller; seed: number; speed: number; title: string; base?: Base; carla?: boolean };
   run_id: number;
   sumo_home: string | null;
 }
@@ -163,7 +163,7 @@ export const sumoApi = {
   results: () => call("GET", "/results") as Promise<ResultRow[]>,
   robustness: () => call("GET", "/robustness") as Promise<RobustRow[]>,
   training: () => call("GET", "/training") as Promise<TrainRow[]>,
-  start: (b: { network: string; scenario: Scenario; controller: Controller; base?: Base; speed?: number }) =>
+  start: (b: { network: string; scenario: Scenario; controller: Controller; base?: Base; speed?: number; carla?: boolean }) =>
     call("POST", "/start", b) as Promise<SumoStatus>,
   stop: () => call("POST", "/stop") as Promise<SumoStatus>,
   speed: (speed: number) => call("POST", "/speed", { speed }),

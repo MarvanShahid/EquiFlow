@@ -112,6 +112,9 @@ class SumoCfg(BaseModel):
     # robustness tests: per-frame chance the detector misses a vehicle / scores a non-ambulance as one
     camera_miss_prob: float = 0.0
     camera_fp_prob: float = 0.0
+    # Optional CARLA 3D co-simulation (carla/README.md). Only a run started with carla=true uses it: SUMO is then
+    # started with a second TraCI client slot on this port, which the CARLA bridge (carla/bridge.py) joins.
+    carla_traci_port: int = 8813
 
 
 class LogCfg(BaseModel):

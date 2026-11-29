@@ -182,3 +182,44 @@ if __name__ == "__main__":
                 fails += 1
                 print("FAIL", name, "->", repr(e))
     sys.exit(1 if fails else 0)
+
+
+def green_durations(ctl, t0, seconds, per_tick=None):
+    """Advance time like run() and return (approach, seconds) for every green that ended."""
+    t, out, start = t0, [], None
+    end = t0 + seconds
+    while t < end - 1e-9:
+        t = round(t + DT, 6)
+        if per_tick:
+            per_tick(t)
+        was_green = green(ctl)
+        ctl.tick(t)
+        now_green = green(ctl)
+        if now_green and not was_green:
+            start = t
+        elif was_green and not now_green and start is not None:
+            out.append((was_green[0], round(t - start, 2)))
+    return out
+
+
+def test_priority_green_keeps_its_minimum_when_the_ambulance_clears_at_once():
+    """Field fault (camera junction, short_green 0.23 s): priority ended the moment its green started, and the green
+    was cut straight away. Like every other green, it must still run the minimum before yellow."""
+    ctl, ev = make()
+    # North is green from t=0. A West priority request that lapses just after West's green would start (about 8 s:
+    # 3 s minimum + 3 s yellow + 2 s all-red).
+    ctl.inject("West", 8.2, 0.1)
+    greens = green_durations(ctl, 0.1, 30)
+    west = [d for a, d in greens if a == "West"]
+    assert west, f"West never got green: {greens}"
+    assert any(t == "preempt_ended" for t, _ in ev)
+    assert min(west) >= P.min_green_s - 1e-6, f"West green too short: {west}"
+
+
+def test_priority_green_already_past_its_minimum_is_released_at_once():
+    """The fix must not hold a green that has already run its minimum: release stays immediate."""
+    ctl, ev = make()
+    ctl.inject("West", 15.0, 0.1)          # lapses about 7 s into West's priority green
+    greens = green_durations(ctl, 0.1, 40)
+    west = [d for a, d in greens if a == "West"]
+    assert west and P.min_green_s <= west[0] < 8.0, f"West green should end soon after the request lapses: {west}"

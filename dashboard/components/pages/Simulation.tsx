@@ -1,6 +1,7 @@
 "use client";
 
 import { Activity, Cctv, Gauge, Network, Pause, Play, RotateCcw, Siren, Square, Timer } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { num, simClock } from "@/lib/format";
 import { useLive } from "@/lib/live";
@@ -34,7 +35,12 @@ export default function Simulation() {
   const [nets, setNets] = useState<NetworkInfo[]>([]);
   const [netsError, setNetsError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [form, setForm] = useState<{ network: string; scenario: Scenario; choice: string }>({ network: "sector_grid", scenario: "medium", choice: "equiflow" });
+  const [form, setForm] = useState<{ network: string; scenario: Scenario; choice: string; carla: boolean }>({
+    network: "sector_grid",
+    scenario: "medium",
+    choice: "equiflow",
+    carla: false,
+  });
   const [formTouched, setFormTouched] = useState(false);
   const sumoEvents = useLive((s) => s.sumo.events.length);
 
@@ -45,7 +51,7 @@ export default function Simulation() {
         setNets(r.networks);
         setNetsError(null);
         if (r.status.run && !formTouched)
-          setForm({ network: r.status.run.network, scenario: r.status.run.scenario, choice: choiceOf(r.status.run.controller, r.status.run.base) });
+          setForm({ network: r.status.run.network, scenario: r.status.run.scenario, choice: choiceOf(r.status.run.controller, r.status.run.base), carla: !!r.status.run.carla });
       })
       .catch((e) => setNetsError(e.message));
     // re-read when the connection comes back
@@ -79,7 +85,11 @@ export default function Simulation() {
       });
       if (!ok) return;
     }
-    await exec("Start simulation", () => sumoApi.start({ network: form.network, scenario: form.scenario, controller: c.controller, base: c.base, speed: run?.speed }), "SUMO run started.");
+    await exec(
+      "Start simulation",
+      () => sumoApi.start({ network: form.network, scenario: form.scenario, controller: c.controller, base: c.base, speed: run?.speed, carla: form.carla }),
+      form.carla ? "SUMO run started; it waits for the CARLA bridge to join." : "SUMO run started.",
+    );
   };
   const stop = async () => {
     const ok = await confirm({
@@ -113,6 +123,12 @@ export default function Simulation() {
       )}
       {status?.state === "error" && status.error && <Banner tone="crit" title="The simulation stopped with an error">{status.error}</Banner>}
       {link === "offline" && <Banner tone="crit" title="Simulation stream offline">Reconnecting to the backend…</Banner>}
+      {run?.carla && (running || status?.state === "starting") && !frame && (
+        <Banner tone="warn" title="Waiting for the CARLA bridge">
+          This run is mirrored in CARLA 3D, so SUMO advances only once the bridge has joined. Start it in WSL:{" "}
+          <code>~/carla-venv/bin/python cosim/bridge.py --network {run.network}</code>. See the <Link href="/carla">3D View</Link> page.
+        </Banner>
+      )}
 
       <Card title="Run configuration" icon={Network} sub={netInfo?.description}>
         <div className="stack">
@@ -147,6 +163,16 @@ export default function Simulation() {
               onChange={(v) => update({ choice: v })}
               disabled={!canOperate}
             />
+            <label className="check" htmlFor="mirror-carla" title="Also show this run in CARLA 3D (needs CARLA and cosim/bridge.py; the run waits for the bridge)">
+              <input
+                id="mirror-carla"
+                type="checkbox"
+                checked={form.carla}
+                onChange={(e) => update({ carla: e.target.checked })}
+                disabled={!canOperate}
+              />
+              Mirror in CARLA 3D
+            </label>
             <div className="spacer" />
             <button type="button" className="btn primary" disabled={busy || !status?.available || !canOperate} onClick={start}>
               {running ? <RotateCcw size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}

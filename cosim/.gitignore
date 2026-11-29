@@ -1,0 +1,3 @@
+# generated OpenDRIVE maps (cosim/bridge.py rebuilds them from sumo/networks)
+maps/
+__pycache__/
